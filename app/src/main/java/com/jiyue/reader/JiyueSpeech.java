@@ -6,6 +6,7 @@ import android.os.Handler;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.channels.FileChannel;
 import java.util.HashSet;
 import java.util.Set;
@@ -291,22 +292,33 @@ final class JiyueSpeech implements AutoCloseable {
             return JiyueVoiceData.tencent(sid) ? tencentRate.getAsInt() : 16000;
         }
 
+        private JiyueTts loadVoice(int sid, int rate) throws IOException {
+            int id = JiyueVoiceData.id(sid);
+            String path = JiyueVoiceData.asset(sid, rate);
+            if (!JiyueVoiceData.tencent(sid)) {
+                try (InputStream input = assets.open(path, AssetManager.ACCESS_STREAMING)) {
+                    return JiyueTts.fromStream(id, input);
+                }
+            }
+            try (AssetFileDescriptor fd = assets.openFd(path);
+                 FileInputStream input = fd.createInputStream()) {
+                return new JiyueTts(id, input.getChannel().map(
+                        FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getLength()));
+            }
+        }
+
         @Override public boolean generate(String text, int sid, float speed, JiyueTts.Sink sink)
                 throws IOException {
-            if (voice == null || sid != loadedSid) {
+            int rate = sampleRate(sid);
+            if (voice == null || sid != loadedSid || voice.sampleRate() != rate) {
                 release();
                 System.loadLibrary("jiyue_tts");
-                int rate = sampleRate(sid);
-                try (AssetFileDescriptor fd = assets.openFd(JiyueVoiceData.asset(sid, rate));
-                     FileInputStream input = fd.createInputStream()) {
-                    voice = new JiyueTts(JiyueVoiceData.id(sid), input.getChannel().map(
-                            FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getLength()));
-                    if (voice.sampleRate() != rate) {
-                        release();
-                        throw new IOException("Unexpected voice sample rate");
-                    }
-                    loadedSid = sid;
+                voice = loadVoice(sid, rate);
+                if (voice.sampleRate() != rate) {
+                    release();
+                    throw new IOException("Unexpected voice sample rate");
                 }
+                loadedSid = sid;
             }
             // DurIAN derives its own lexical boundaries from the unmarked text.
             byte[] groups = JiyueVoiceData.sogou(sid) ? null :

@@ -10,9 +10,9 @@ import java.util.ArrayDeque;
 final class SpeechTempo implements SpeechPcmPlayer.Output {
     private final SpeechPcmPlayer.Device device;
     private final int hop, overlap, search;
-    private final short[] input, output, tail;
-    private final float[] fade;
-    private final ArrayDeque<Span> timeline = new ArrayDeque<>();
+    private short[] input, output, tail;
+    private float[] fade;
+    private ArrayDeque<Span> timeline;
     private int buffered, pending, written;
     private long base, rendered, heard, sourceHead;
     private double cursor;
@@ -33,6 +33,15 @@ final class SpeechTempo implements SpeechPcmPlayer.Output {
         hop = rate / 50;       // 20 ms
         overlap = rate / 100;  // 10 ms
         search = rate / 125;   // ±8 ms
+    }
+
+    private void startStretching() {
+        // Audio already queued at 1x has a single linear mapping, including
+        // frames that have not reached the playback head yet.
+        timeline = new ArrayDeque<>();
+        base = rendered;
+        cursor = rendered;
+        if (rendered > 0) timeline.addLast(new Span(rendered, rendered));
         input = new short[4 * hop];
         output = new short[hop];
         tail = new short[overlap];
@@ -51,10 +60,17 @@ final class SpeechTempo implements SpeechPcmPlayer.Output {
         // Live switches can retime an already synthesized 2x batch to 0.5x.
         if (!(factor >= .25f && factor <= 3f))
             throw new SpeechPcmPlayer.SpeedRejected(new IllegalArgumentException("Invalid tempo"));
+        if (factor != 1f && timeline == null) startStretching();
         speed = factor;
     }
 
     @Override public int write(short[] data, int offset, int count) {
+        // Most batches already have the requested speed from the synthesizer.
+        if (timeline == null) {
+            int accepted = device.write(data, offset, count);
+            if (!ending && accepted > 0) rendered += accepted;
+            return accepted;
+        }
         int result = drain();
         if (result <= 0) return result;
         // The player may prime a short track with silence after finishInput.
@@ -129,13 +145,22 @@ final class SpeechTempo implements SpeechPcmPlayer.Output {
         if (energy < overlap * 32L) return Math.min(at, hi);
         int best = lo;
         double score = Double.NEGATIVE_INFINITY;
+        // Correlation samples alternate frames. Slide the even and odd
+        // energies independently, keeping candidate and tie order unchanged.
+        long even = 0, odd = 0;
+        int width = (overlap + 1) & ~1;
+        for (int i = 0; i < width - 2; i += 2) {
+            even += input[lo+i] * input[lo+i];
+            odd += input[lo+i+1] * input[lo+i+1];
+        }
         for (int pos = lo; pos <= hi; pos++) {
-            long cross = 0, norm = 0;
-            for (int i = 0; i < overlap; i += 2) {
-                int sample = input[pos + i];
-                norm += sample * sample;
-                cross += sample * tail[i];
-            }
+            int last = input[pos + width - 2];
+            long norm = even + last * last;
+            even = odd;
+            odd = norm - input[pos] * input[pos];
+            long cross = 0;
+            for (int i = 0; i < overlap; i += 2)
+                cross += input[pos+i] * tail[i];
             double value = cross / Math.sqrt((double)energy * (norm + 1))
                     - .05 * Math.abs(pos - at) / search;
             if (value > score) {
@@ -152,6 +177,7 @@ final class SpeechTempo implements SpeechPcmPlayer.Output {
     }
 
     @Override public long played() {
+        if (timeline == null) return Math.max(0, Math.min(device.played(), rendered));
         // The producer may be preparing the next sentence. Keep feeding an
         // already accepted block even if no new input reaches write() yet.
         if (written < pending && drain() < 0) throw new IllegalStateException("音频写入失败");

@@ -4,7 +4,7 @@ from io import BytesIO
 from pathlib import Path
 import struct
 import wave
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 import zlib
 
 from catalog import BUILD, HERE, LOCAL
@@ -92,8 +92,9 @@ def verify_apk(apk, native_dir, offline=False):
             raise ValueError("Unexpected model or preview files")
         for name in expected:
             entry = archive.getinfo(name)
-            if entry.compress_type or archive.read(entry) != (ASSETS.parent / name).read_bytes():
-                raise ValueError(f"Compressed or mismatched APK entry: {name}")
+            method = ZIP_DEFLATED if name.endswith((".jyx", ".jys")) else ZIP_STORED
+            if entry.compress_type != method or archive.read(entry) != (ASSETS.parent / name).read_bytes():
+                raise ValueError(f"Incorrect compression or contents for APK entry: {name}")
         for name in ("licenses/cmudict-LICENSE.txt", "licenses/pypinyin-LICENSE.txt", "novel-sources.json"):
             if archive.read("assets/" + name) != (ASSETS / name).read_bytes():
                 raise ValueError(f"Missing or changed app resource: {name}")

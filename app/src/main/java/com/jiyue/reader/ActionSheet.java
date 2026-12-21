@@ -36,6 +36,8 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 
@@ -166,15 +168,20 @@ final class ActionSheet extends Dialog {
     }
 
     void choices(String[] labels, IntConsumer selected) {
-        createList(labels, false);
+        choices(Arrays.asList(labels), -1, selected);
+    }
+
+    void choices(List<String> labels, int disabled, IntConsumer selected) {
+        createList(labels, false, disabled);
         list.setOnItemClickListener((parent, view, position, id) -> {
+            if (position == disabled) return;
             dismiss();
             selected.accept(position);
         });
     }
 
     void multiChoices(String[] labels, boolean[] checked, BiConsumer<Integer, Boolean> changed) {
-        createList(labels, true);
+        createList(Arrays.asList(labels), true, -1);
         list.setChoiceMode(ListView.CHOICE_MODE_MULTIPLE);
         for (int i = 0; i < checked.length; i++) if (checked[i]) list.setItemChecked(i, true);
         list.setOnItemClickListener((parent, view, position, id) -> {
@@ -203,11 +210,15 @@ final class ActionSheet extends Dialog {
         return list;
     }
 
-    private void createList(String[] labels, boolean multiple) {
+    private void createList(List<String> labels, boolean multiple, int disabled) {
         choiceList();
         list.setAdapter(new BaseAdapter() {
-            @Override public int getCount() { return labels.length; }
-            @Override public String getItem(int position) { return labels[position]; }
+            @Override public boolean areAllItemsEnabled() { return disabled < 0; }
+            @Override public boolean isEnabled(int position) { return position != disabled; }
+            @Override public int getViewTypeCount() { return disabled < 0 ? 1 : 2; }
+            @Override public int getItemViewType(int position) { return position == disabled ? 1 : 0; }
+            @Override public int getCount() { return labels.size(); }
+            @Override public String getItem(int position) { return labels.get(position); }
             @Override public long getItemId(int position) { return position; }
 
             @Override public View getView(int position, View reusable, ViewGroup parent) {
@@ -225,14 +236,14 @@ final class ActionSheet extends Dialog {
                         boolean rtl = list.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                         check.setCheckMarkDrawable(new InsetDrawable(checkMark(),
                                 rtl ? 0 : dp(8), 0, rtl ? dp(8) : 0, 0));
-                    } else {
+                    } else if (position != disabled) {
                         Drawable next = themed.getDrawable(R.drawable.sheet_next).mutate();
                         next.setTint(appearance.panelInk(130));
                         row.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, next, null);
                     }
                 }
-                row.setTextColor(position == dangerRow ? danger() : appearance.panelText());
-                row.setText(labelWithDetail(labels[position]));
+                row.setTextColor(position == disabled ? accent() : position == dangerRow ? danger() : appearance.panelText());
+                row.setText(labelWithDetail(getItem(position)));
                 if (multiple) ((CheckedTextView) row).setChecked(list.isItemChecked(position));
                 return row;
             }

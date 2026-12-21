@@ -41,7 +41,31 @@ static inline __attribute__((always_inline)) void sg_project_kernel(
                        const SgTerm *terms, int count, int outputs, int rows, int ldy, int ldx) {
     int t = 0;
     for (; t + 4 <= rows; t += 4) {
-        for (int j = 0; j < outputs; j += 4) {
+        /* Process eight output channels together to share term lookups,
+         * input broadcasts and loop overhead. The band filters have four. */
+        int j = 0;
+        for (; j + 8 <= outputs; j += 8) {
+            SgVec4 a[4], b[4];
+            for (int r = 0; r < 4; ++r) {
+                const SgVec4 *dst = (const SgVec4 *)(y + (t+r)*ldy + j);
+                a[r] = dst[0];
+                b[r] = dst[1];
+            }
+            for (int k = 0; k < count; ++k) {
+                const float *src = x + t * ldx + terms[k].input;
+                const SgVec4 *v = (const SgVec4 *)(w + terms[k].weight + j);
+                for (int r = 0; r < 4; ++r) {
+                    a[r] = sg_madd(a[r], v[0], src[r*ldx]);
+                    b[r] = sg_madd(b[r], v[1], src[r*ldx]);
+                }
+            }
+            for (int r = 0; r < 4; ++r) {
+                SgVec4 *dst = (SgVec4 *)(y + (t+r)*ldy + j);
+                dst[0] = a[r];
+                dst[1] = b[r];
+            }
+        }
+        for (; j < outputs; j += 4) {
             SgVec4 *a = (SgVec4 *)(y + t * ldy + j);
             SgVec4 *b = (SgVec4 *)(y + (t + 1) * ldy + j);
             SgVec4 *c = (SgVec4 *)(y + (t + 2) * ldy + j);
@@ -213,15 +237,25 @@ static int sg_graph(const float *weights, const float *mel, int n, int left, flo
     if (!weights || !mel || !pcm || n <= 0 || n > 8192) return -1;
     int stream = left >= 0;
     if (stream && n < 3) return 0;
+    /* Interior windows carry 30 real history frames. The first retained
+     * sample is at subband row 30*80-200+63 = 2263. Walking back through
+     * the three transposed convolutions (divide by stride and subtract
+     * one) gives 451, 111, then 26. Skip those 26 front rows and their
+     * entire downstream graph, keeping the original packet alignment. */
+    int trim = left >= 30 && n > 30 ? 26 : 0;
     /* Maximum live activation size over the three upsamplers:
      * max(128*(4*n+88), 64*(16*n+92), 32*(80*n+135)). */
-    int capacity = 2560 * (n + 5);
+    int capacity = 2560 * (n - trim + 5);
     float *work = malloc(3 * capacity * sizeof(float));
     if (!work) return -1;
     float *x = work, *y = work + capacity, *tmp = work + 2 * capacity;
-    memset(y, 0, 26 * 80 * sizeof(float));
-    memcpy(y + 26 * 80, mel, n * 80 * sizeof(float));
-    memset(y + (26 + n) * 80, 0, 80 * sizeof(float));
+    if (trim) {
+        pcm += trim * 320;
+    } else {
+        memset(y, 0, 26 * 80 * sizeof(float));
+        memcpy(y + 26 * 80, mel, n * 80 * sizeof(float));
+        memset(y + (26 + n) * 80, 0, 80 * sizeof(float));
+    }
     const SgFilter front = SG_FILTER(1), bands = SG_FILTER(129);
     const SgFilter bank = {SG(weights, 4, 132, 0), 0};
     const SgFilter up[] = {SG_FILTER(3), SG_FILTER(45), SG_FILTER(87)};
@@ -237,10 +271,10 @@ static int sg_graph(const float *weights, const float *mel, int n, int left, flo
      * 0x20dc90 submits successive ten-frame packets without a flush.
      * Track the first packet's end relative to this window, as later
      * packets restart the vector loops with one retained deconv row. */
-    int frames = n + 21 - stream;
-    int first = stream && left + n > 10 ? 30 - left : frames;
-    int step = 10, origin = stream ? -left : 0;
-    sg_conv(front, x, y, frames, 80, 256, 7, 1, 1, first);
+    int frames = n - trim + 21 - stream;
+    int first = stream && left + n > 10 ? 30 - left - trim : frames;
+    int step = 10, origin = stream ? -left - trim : 0;
+    sg_conv(front, x, trim ? mel : y, frames, 80, 256, 7, 1, 1, first);
 
     int channels = 256;
     for (int stage = 0; stage < 3; ++stage) {
@@ -272,7 +306,7 @@ static int sg_graph(const float *weights, const float *mel, int n, int left, flo
 
     /* The four-band projection precedes the 63-row slice. Preserve its
      * initial alignment and only right-pad by 15 in a flushed graph. */
-    int rows = n * 80 - (stream ? 200 : 0);
+    int rows = (n - trim) * 80 - (stream ? 200 : 0);
     sg_leaky(x, x, frames * channels, 0.2f);
     sg_conv(bands, y, x, frames - 6, channels, 4, 7, 1, 1, first - 6);
     if (!stream) memset(y + (frames - 6) * 4, 0, 15 * 4 * sizeof(float));

@@ -1,6 +1,7 @@
 package com.jiyue.reader;
 
 import android.content.Context;
+import android.util.LruCache;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -161,7 +162,8 @@ class NovelSearch {
             this.title = title;
             this.author = author;
             this.url = url;
-            this.latest = latest;
+            String chapter = latest.trim().replaceFirst("^最新章[节節]\\s*[:：]\\s*", "").trim();
+            this.latest = chapter.matches("[-—.·…\\s]*|暂无(?:更新|章节)?|未知|无|null") ? "" : chapter;
             this.intro = intro;
             this.category = category;
             this.status = status;
@@ -686,7 +688,35 @@ class NovelSearch {
     }
 
     String detailIntro(Hit hit) throws IOException {
-        return bookIntro(hit.source, get(hit.source, hit.url), hit.title);
+        return bookIntro(hit.source, resultPage(hit, hit.url, false), hit.title);
+    }
+
+    // A result's synopsis and latest chapter often come from the same page. Hand it
+    // to the other lookup once. Reading and downloading always use the normal fetcher.
+    private static final LruCache<Hit, ResultPage> DETAILS = new LruCache<>(4);
+    private static final LruCache<Hit, ResultPage> DIRECTORIES = new LruCache<>(4);
+
+    private static final class ResultPage {
+        final Document page;
+        final boolean forLatest;
+
+        ResultPage(Document page, boolean forLatest) {
+            this.page = page;
+            this.forLatest = forLatest;
+        }
+    }
+
+    Document resultPage(Hit hit, String url, boolean forLatest) throws IOException {
+        if (!hit.latest.isEmpty()) return get(hit.source, url);
+        LruCache<Hit, ResultPage> pages = url.equals(hit.url) ? DETAILS : DIRECTORIES;
+        synchronized (hit) {
+            checkInterrupted();
+            ResultPage previous = pages.remove(hit);
+            if (previous != null && previous.forLatest != forLatest) return previous.page;
+            Document page = get(hit.source, url);
+            pages.put(hit, new ResultPage(page, forLatest));
+            return page;
+        }
     }
 
     Document get(Source source, String url) throws IOException {

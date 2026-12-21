@@ -59,11 +59,24 @@ static inline int32_t dot_mixed(const int16_t *a, const int8_t *b, int n) {
 
 /* Each of the eight byte-product lanes wraps to int16 independently before
  * the horizontal reduction. All byte-by-byte matrices have input width 128. */
+typedef int8_t Byte8 __attribute__((vector_size(8), aligned(1), may_alias));
+typedef int16_t Short8 __attribute__((vector_size(16)));
+typedef uint16_t UShort8 __attribute__((vector_size(16)));
+
+static inline UShort8 products(const int8_t *a, const int8_t *b) {
+    Short8 x = __builtin_convertvector(*(const Byte8 *)a, Short8);
+    Short8 y = __builtin_convertvector(*(const Byte8 *)b, Short8);
+    return (UShort8)(x * y);
+}
+
 static inline int32_t dot8(const int8_t *a, const int8_t *b) {
-    uint16_t lanes[8] = {0};
-    for (int i = 0; i < 128; i += 8)
-        for (int j = 0; j < 8; ++j)
-            lanes[j] += a[i + j] * b[i + j];
+    // Independent partial sums can be combined modulo 2^16 before widening.
+    UShort8 lo = {0}, hi = {0};
+    for (int i = 0; i < 128; i += 16) {
+        lo += products(a + i, b + i);
+        hi += products(a + i + 8, b + i + 8);
+    }
+    UShort8 lanes = lo + hi;
     int32_t sum = 0;
     for (int j = 0; j < 8; ++j) sum += (int16_t)lanes[j];
     return sum;

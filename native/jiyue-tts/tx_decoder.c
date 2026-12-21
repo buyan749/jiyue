@@ -78,14 +78,17 @@ static float leaky(float x, float slope) {
 
 /* Layers 1..172 alternate channel reversal with additive coupling. Each
  * coupling block has four gated convolutions and one skip projection. */
-static void flow(const TxWeights *l, float *x, const float *latent, int frames, int n, int H) {
+static void flow(const TxWeights *l, float *x, const float *latent, int frames, int n, int H,
+                 int from, int to) {
     int size = n*H;
     float *state = x + size, *skip = state + size, *gate = skip + size, *tmp = gate + 2*size;
     for (int t = 0; t < n; ++t)
         for (int j = 0; j < H; ++j) x[t*H+j] = latent[j*frames+t];
 
+    int start = 0, end = n;
+    int context = FLOW_CONTEXT;
     for (int block = 0; block < 4; ++block, l += 43) {
-        for (int t = 0; t < n; ++t) {
+        for (int t = start; t < end; ++t) {
             float *row = x + t*H;
             for (int j = 0; j < H/2; ++j) {
                 float swap = row[j];
@@ -93,29 +96,35 @@ static void flow(const TxWeights *l, float *x, const float *latent, int frames, 
                 row[H-1-j] = swap;
             }
         }
-        bias(state, l[4].b, n, H);
-        accumulate(state, x, l[4].w, n, H/2, H, H, H);
-        memset(skip, 0, size * sizeof(float));
+        bias(state + start*H, l[4].b, end-start, H);
+        accumulate(state + start*H, x + start*H, l[4].w, end-start, H/2, H, H, H);
+        memset(skip + start*H, 0, (end-start)*H * sizeof(float));
         const int gates[] = {6, 15, 24, 32};
         for (int j = 0; j < 4; ++j) {
             int index = gates[j], co = j == 3 ? H : 2*H;
-            convolve(l+index, gate, state, n, H, 2*H, 5, 1, 0, n);
-            for (int t = 0; t < n; ++t) {
+            /* Each five-tap gate consumes two frames of context on each side.
+             * Keep state and skip in window coordinates, gate and tmp packed. */
+            context -= 2;
+            start = from > context ? from-context : 0;
+            end = to+context < n ? to+context : n;
+            int rows = end-start;
+            convolve(l+index, gate, state, n, H, 2*H, 5, 1, start, end);
+            for (int t = 0; t < rows; ++t) {
                 const float *g = gate + t*2*H;
                 for (int k = 0; k < H; ++k)
                     tmp[t*H+k] = tanhf(g[k]) * (1.0f / (1.0f + expf(-g[H+k])));
             }
-            convolve(l+index+5, gate, tmp, n, H, co, 1, 1, 0, n);
-            for (int t = 0; t < n; ++t) {
+            convolve(l+index+5, gate, tmp, rows, H, co, 1, 1, 0, rows);
+            for (int t = 0; t < rows; ++t) {
                 for (int k = 0; k < H; ++k) {
-                    if (j < 3) state[t*H+k] += gate[t*co+k];
-                    skip[t*H+k] += gate[t*co+co-H+k];
+                    if (j < 3) state[(start+t)*H+k] += gate[t*co+k];
+                    skip[(start+t)*H+k] += gate[t*co+co-H+k];
                 }
             }
         }
-        convolve(l+41, tmp, skip, n, H, H/2, 1, 1, 0, n);
-        for (int t = 0; t < n; ++t)
-            for (int j = 0; j < H/2; ++j) x[t*H+H/2+j] -= tmp[t*(H/2)+j];
+        convolve(l+41, tmp, skip, n, H, H/2, 1, 1, start, end);
+        for (int t = start; t < end; ++t)
+            for (int j = 0; j < H/2; ++j) x[t*H+H/2+j] -= tmp[(t-start)*(H/2)+j];
     }
 }
 
@@ -220,10 +229,10 @@ int tx_decode_stream(const TxModel *model, const float *latent, int frames,
         int begin = left > FLOW_CONTEXT ? left-FLOW_CONTEXT : 0;
         int limit = right+FLOW_CONTEXT < frames ? right+FLOW_CONTEXT : frames;
         float *x = work, *y = x+capacity, *tmp = y+capacity, *sum = tmp+capacity;
-        flow(l, y, latent+begin, frames, limit-begin, H);
-        convolve(l+173, x, y, limit-begin, H, 256, 7, 1, 0, limit-begin);
+        flow(l, y, latent+begin, frames, limit-begin, H, left-begin, right-begin);
+        convolve(l+173, x, y, limit-begin, H, 256, 7, 1, left-begin, right-begin);
         int n = right-left;
-        for (int i = 0; i < n*256; ++i) x[i] = leaky(x[(left-begin)*256+i], 0.1f);
+        for (int i = 0; i < n*256; ++i) x[i] = leaky(x[i], 0.1f);
         int before = start-left, after = right-end, offset = 0;
         for (int stage = 0; stage < 3; ++stage) {
             int c = 128 >> stage, s = stage == 2 ? 4 : 8;

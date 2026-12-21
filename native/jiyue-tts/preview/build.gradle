@@ -14,7 +14,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    androidResources { noCompress += ['jys', 'jyx', 'jyt', 'wav'] }
+    androidResources { noCompress += ['jyt', 'wav'] }
     packaging { jniLibs {
         useLegacyPackaging true
         keepDebugSymbols += ['**/libjiyue_tts.so']

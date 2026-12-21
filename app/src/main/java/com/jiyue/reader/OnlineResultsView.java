@@ -58,6 +58,7 @@ final class OnlineResultsView extends LinearLayout {
     private int succeeded;
     private ActionSheet details;
     private final ResultIntroLoader intros = ResultIntroLoader.SHARED;
+    private final LatestChapters latest = LatestChapters.SHARED;
     private final Set<NovelSearch.Hit> prefetchOrder = new LinkedHashSet<>();
     private final Set<NovelSearch.Hit> prefetching = new HashSet<>();
     private final Runnable introFetched = this::updatePrefetch;
@@ -237,10 +238,12 @@ final class OnlineResultsView extends LinearLayout {
 
     private final class ResultRow extends LinearLayout {
         final ShelfCover cover;
-        final TextView title, byline, intro;
+        final TextView title, byline, intro, chapter;
         private List<NovelSearch.Hit> editions = Collections.emptyList();
         private NovelSearch.Hit waiting;
+        private NovelSearch.Hit waitingChapter;
         private final Runnable introReady = this::showIntro;
+        private final Runnable chapterReady = this::showChapter;
         private String shownIntro, shownQuery;
 
         ResultRow() {
@@ -268,6 +271,8 @@ final class OnlineResultsView extends LinearLayout {
             info.addView(new View(c), new LayoutParams(1, 0, 1));
             intro = line(info, 13, appearance.panelInk(166), 2);
             intro.setPaddingRelative(0, Ui.dp(c, 3), 0, 0);
+            chapter = line(info, 13, appearance.panelInk(182), 1);
+            chapter.setPaddingRelative(0, Ui.dp(c, 4), 0, 0);
             View divider = new View(c);
             divider.setBackgroundColor(appearance.panelInk(25));
             addView(divider, Ui.MATCH, 1);
@@ -303,6 +308,32 @@ final class OnlineResultsView extends LinearLayout {
             byline.setText(highlight(TextUtils.join(" · ", metadata)));
             byline.setVisibility(metadata.isEmpty() ? GONE : VISIBLE);
             showIntro();
+            showChapter();
+        }
+
+        private boolean visible() {
+            return isAttachedToWindow() && isShown() && getWindowVisibility() == VISIBLE && !isTemporarilyDetached();
+        }
+
+        private void showChapter() {
+            NovelSearch.Hit shown = editions.get(0);
+            for (NovelSearch.Hit hit : editions) {
+                if (!TextUtils.isEmpty(latest.known(hit))) {
+                    shown = hit;
+                    break;
+                }
+                if ("".equals(latest.known(shown)) && latest.known(hit) == null) shown = hit;
+            }
+            String text = shown.source.name + " · " + latest.detail(shown);
+            if (!TextUtils.equals(chapter.getText(), text)) chapter.setText(text);
+            waitForChapter(visible() && latest.known(shown) == null ? shown : null);
+        }
+
+        private void waitForChapter(NovelSearch.Hit next) {
+            if (next == waitingChapter) return;
+            if (waitingChapter != null) latest.unsubscribe(waitingChapter, chapterReady);
+            waitingChapter = next;
+            if (next != null) latest.subscribe(next, chapterReady);
         }
 
         private void showIntro() {
@@ -315,9 +346,7 @@ final class OnlineResultsView extends LinearLayout {
                 intro.setText(highlight(description));
                 intro.setVisibility(description.isEmpty() ? GONE : VISIBLE);
             }
-            waitFor(known == null && isAttachedToWindow() && isShown() && getWindowVisibility() == VISIBLE
-                    && !isTemporarilyDetached()
-                    ? edition : null);
+            waitFor(known == null && visible() ? edition : null);
         }
 
         private void waitFor(NovelSearch.Hit next) {
@@ -330,26 +359,35 @@ final class OnlineResultsView extends LinearLayout {
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             showIntro();
+            showChapter();
         }
 
         @Override public void onVisibilityAggregated(boolean visible) {
             super.onVisibilityAggregated(visible);
-            if (visible) showIntro();
-            else waitFor(null);
+            if (visible) {
+                showIntro();
+                showChapter();
+            } else {
+                waitFor(null);
+                waitForChapter(null);
+            }
         }
 
         @Override public void onFinishTemporaryDetach() {
             super.onFinishTemporaryDetach();
             showIntro();
+            showChapter();
         }
 
         @Override public void onStartTemporaryDetach() {
             super.onStartTemporaryDetach();
             waitFor(null);
+            waitForChapter(null);
         }
 
         @Override protected void onDetachedFromWindow() {
             waitFor(null);
+            waitForChapter(null);
             super.onDetachedFromWindow();
         }
     }
@@ -374,12 +412,19 @@ final class OnlineResultsView extends LinearLayout {
         RadioGroup sources = new RadioGroup(c);
         sources.setOrientation(VERTICAL);
         panel.addView(sources);
+        Runnable updateChapters = () -> {
+            for (int i = 0; i < sources.getChildCount(); i++) {
+                RadioButton choice = (RadioButton) sources.getChildAt(i);
+                choice.setText(sheet.labelWithDetail(latest.label(editions.get(i))));
+            }
+        };
         for (int i = 0; i < editions.size(); i++) {
             NovelSearch.Hit hit = editions.get(i);
             RadioButton choice = new RadioButton(c);
             choice.setId(View.generateViewId());
             choice.setTag(hit);
-            choice.setText(sheet.labelWithDetail(hit.source.name + (hit.latest.isEmpty() ? "" : "\n最新：" + hit.latest)));
+            choice.setText(sheet.labelWithDetail(latest.label(hit)));
+            if (latest.known(hit) == null) latest.subscribe(hit, updateChapters);
             choice.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             choice.setTextColor(appearance.panelText());
             choice.setTextSize(16);
@@ -416,6 +461,7 @@ final class OnlineResultsView extends LinearLayout {
         });
         details = sheet;
         sheet.setOnDismissListener(dialog -> {
+            for (NovelSearch.Hit hit : editions) latest.unsubscribe(hit, updateChapters);
             if (details == sheet) {
                 cancelPreview();
                 details = null;

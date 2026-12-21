@@ -72,6 +72,36 @@ public class ScrollPositionTest {
         if (host != null) host.pause().stop().destroy();
     }
 
+    @Config(sdk = {26, 34})
+    @Test public void paragraphIndentAndSpacingFollowTextSizeWithoutChangingOffsets() throws Exception {
+        String text = "第1章\n" + String.join("", Collections.nCopies(8, "山间的小路"))
+                + "\n小路。\n　小路。\n　　小路。\n\n小路。\n  小路。\n\t小路。";
+        open(text, "相邻章节。");
+        await(() -> laidOutChapter(1));
+        TextView body = reader.findViewWithTag(0);
+        TextView neighbor = reader.findViewWithTag(1);
+        for (int size : new int[]{20, 26}) {
+            reader.applyStyle(0xffffffff, 0xff262626, Typeface.DEFAULT, size, 16, 1.35f,
+                    ReadingSettings.Flip.SCROLL, false);
+            layoutReader();
+            Layout lines = body.getLayout();
+            assertEquals(text, lines.getText().toString());
+            assertEquals(0, lines.getPrimaryHorizontal(0), .1f);
+            assertEquals(2 * size, lines.getPrimaryHorizontal(text.indexOf('山')), .1f);
+            assertEquals(0, lines.getPrimaryHorizontal(lines.getLineStart(2)), .1f);
+            assertEquals(2 * size, neighbor.getLayout().getPrimaryHorizontal(0), .1f);
+            int second = text.indexOf("小路。");
+            for (int at = second; at >= 0; at = text.indexOf("小路。", at + 1)) {
+                assertEquals(2 * size, lines.getPrimaryHorizontal(at), 1f);
+            }
+            int line = lines.getLineForOffset(second);
+            int regular = lines.getLineTop(2) - lines.getLineTop(1);
+            int separated = lines.getLineTop(line) - lines.getLineTop(line - 1);
+            assertTrue(separated > regular && separated < regular * 1.5f);
+            assertEquals(regular, lines.getLineTop(line + 3) - lines.getLineTop(line + 2));
+        }
+    }
+
     @Test public void seekNearChapterEndKeepsRequestedLineAtTopAfterNeighborLoads() throws Exception {
         StringBuilder lines = new StringBuilder();
         for (int i = 0; i < 60; i++) lines.append("第").append(i).append("行\n");

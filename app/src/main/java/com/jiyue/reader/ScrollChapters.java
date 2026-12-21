@@ -68,12 +68,12 @@ final class ScrollChapters extends ScrollView {
         spacing = lineSpacing;
         for (int i = 0; i < stack.getChildCount(); i++) {
             TextView v = (TextView) stack.getChildAt(i);
-            if (reflow) apply(v);
+            if (reflow) apply(v, v.getText().toString());
             else v.setTextColor(ink);
         }
     }
 
-    void show(int chapter, CharSequence text, int offset) {
+    void show(int chapter, String text, int offset) {
         clear();
         current = chapter;
         anchor = Math.max(0, Math.min(offset, text.length()));
@@ -168,7 +168,7 @@ final class ScrollChapters extends ScrollView {
                     pending.remove(chapter);
                     if (node(chapter) != null || (node(chapter - 1) == null && node(chapter + 1) == null)) return;
                     if (chapter < current) remember();
-                    add(chapter, ReadingView.styledText(book, chapter, text));
+                    add(chapter, text);
                 });
             } catch (IOException e) {
                 post(() -> {
@@ -181,25 +181,26 @@ final class ScrollChapters extends ScrollView {
         }));
     }
 
-    private void add(int chapter, CharSequence text) {
+    private void add(int chapter, String text) {
         TextView body = new TextView(getContext());
         body.setIncludeFontPadding(false);
         body.setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE);
         body.setTag(chapter);
-        body.setText(text);
-        apply(body);
+        apply(body, text);
         int index = 0;
         while (index < stack.getChildCount() && (Integer) stack.getChildAt(index).getTag() < chapter) index++;
         stack.addView(body, index, new LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP));
     }
 
-    private void apply(TextView body) {
+    private void apply(TextView body, String text) {
         body.setTypeface(font);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
         body.setTextColor(ink);
         body.setLineSpacing(0, spacing);
         int v = Ui.dp(getContext(), 7);
         body.setPadding(margin, v, margin, v);
+        String title = book.chapterTitle((Integer) body.getTag());
+        body.setText(ReaderText.style(text, title, body.getPaint(), getWidth() - 2 * margin));
     }
 
     private TextView node(int chapter) { return stack.findViewWithTag(chapter); }

@@ -116,13 +116,11 @@ final class BookOpeningController implements PendingBook.Listener {
     private void chooseAlternate(PendingBook task, List<NovelSearch.Hit> choices) {
         if (!current(task)) return;
         sheet = new ActionSheet(activity, settings, "选择其他书源");
-        String[] labels = new String[choices.size()];
-        for (int i = 0; i < choices.size(); i++) labels[i] = choices.get(i).source.name;
-        sheet.choices(labels, selected -> {
+        LatestChapters.SHARED.choices(sheet, choices, -1, selected -> {
             if (!current(task)) return;
             detach();
             attach(PendingBook.online(activity, choices.get(selected), task.editions));
-        });
+        }, null);
         sheet.action(DialogInterface.BUTTON_NEGATIVE, "返回原书源", null);
         sheet.show();
     }

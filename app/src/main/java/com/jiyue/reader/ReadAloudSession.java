@@ -178,6 +178,16 @@ final class ReadAloudSession {
     void resume() {
         if (phase != ReadAloudState.Phase.PAUSED || bookId.isEmpty()) return;
         message = "";
+        // Pause and same-chapter seeks leave offset at a known sentence start.
+        // A pending load or a chapter change clears the sentence.
+        if (!sentence.isEmpty() && !text.isEmpty()) {
+            SpeechSegmenter.Segment first = SpeechSegmenter.firstAtOrAfter(
+                    chapterPart(offset), offset, offset, voice);
+            if (first != null) {
+                speakCurrent(batchAt(first));
+                return;
+            }
+        }
         loadChapter(chapter, offset);
     }
 

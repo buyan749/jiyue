@@ -14,15 +14,31 @@
 /* Exactly one allocation owns the model and its immutable backing storage. */
 struct JyModel { XfModel xf; float *weights; TxModel *tx; };
 
+/* Process four bytes per dependency step. Models and supported targets
+ * are little endian. Use memcpy for unaligned buffers from the C API. */
 static unsigned checksum(const unsigned char *bytes, size_t length) {
-    unsigned table[256];
+    unsigned table[4][256];
     for (unsigned i = 0; i < 256; ++i) {
         unsigned c = i;
         for (int j = 0; j < 8; ++j) c = (c >> 1) ^ ((c & 1) ? 0xedb88320u : 0);
-        table[i] = c;
+        table[0][i] = c;
     }
+    for (int row = 1; row < 4; ++row)
+        for (int i = 0; i < 256; ++i) {
+            unsigned c = table[row-1][i];
+            table[row][i] = (c >> 8) ^ table[0][c & 255];
+        }
     unsigned crc = ~0u;
-    for (size_t i = 0; i < length; ++i) crc = (crc >> 8) ^ table[(crc ^ bytes[i]) & 255];
+    while (length >= 4) {
+        uint32_t word;
+        __builtin_memcpy(&word, bytes, sizeof(word));
+        crc ^= word;
+        crc = table[3][crc & 255] ^ table[2][(crc >> 8) & 255] ^
+              table[1][(crc >> 16) & 255] ^ table[0][crc >> 24];
+        bytes += 4;
+        length -= 4;
+    }
+    for (size_t i = 0; i < length; ++i) crc = (crc >> 8) ^ table[0][(crc ^ bytes[i]) & 255];
     return ~crc;
 }
 

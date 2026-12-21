@@ -55,6 +55,24 @@ public class NovelDownloaderTest {
         throw new AssertionError("缺少书源 " + id);
     }
 
+    @Test public void latestChapterUsesInlineOrOrderedDirectoryWithoutReadingBodies() throws Exception {
+        String base = "https://mirror.example/";
+        NovelSearch.Hit hit = hit("so-10", base, "book/567/");
+        Pages web = new Pages();
+        NovelSearch.Hit known = new NovelSearch.Hit(hit.source, hit.title, hit.author, hit.url, "第七章");
+        assertEquals("第七章", NovelDownloader.latestChapter(web, known));
+        assertTrue(web.requests.isEmpty());
+        String directory = base + "newbook/567/";
+        org.json.JSONObject toc = hit.source.rule.getJSONObject("toc");
+        toc.put("item", "a.chapter").put("nextPage", "a.next");
+        web.html.put(directory, "<a class=chapter href='1'>出港</a><a class=next href='page2'>下一页</a>");
+        web.html.put(directory + "page2", "<a class=chapter href='2'>归航</a><a class=chapter href='#'>更多</a>");
+        assertEquals("归航", NovelDownloader.latestChapter(web, hit));
+        assertEquals(Arrays.asList(directory, directory + "page2"), web.requests);
+        toc.put("isDesc", true);
+        assertEquals("出港", NovelDownloader.latestChapter(web, hit));
+    }
+
     @Test public void previewPrefersTheRuleIntroAndReusesASearchIntroOffline() throws Exception {
         NovelSearch.Hit hit = hit("so-2", "https://mirror.example/", "book/1/");
         Pages web = new Pages();

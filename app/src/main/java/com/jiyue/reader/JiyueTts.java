@@ -1,9 +1,12 @@
 package com.jiyue.reader;
 
+import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 
@@ -32,6 +35,27 @@ public final class JiyueTts implements AutoCloseable {
     }
 
     public int sampleRate() { return sampleRate; }
+
+    /** Only small JYX/JYS models use this path. Read once, without a disk cache. */
+    static JiyueTts fromStream(int id, InputStream input) throws IOException {
+        DataInputStream in = new DataInputStream(input);
+        byte[] chunk = new byte[64 * 1024];
+        in.readFully(chunk, 0, 16);
+        ByteBuffer header = ByteBuffer.wrap(chunk).order(ByteOrder.LITTLE_ENDIAN);
+        int length = header.getInt(8);
+        if (header.getInt(4) != id || length <= 0 || length > 8 * 1024 * 1024)
+            throw new IOException("Invalid voice model header for " + id);
+        ByteBuffer packed = ByteBuffer.allocateDirect(16 + length);
+        packed.put(chunk, 0, 16);
+        while (packed.hasRemaining()) {
+            int count = Math.min(chunk.length, packed.remaining());
+            in.readFully(chunk, 0, count);
+            packed.put(chunk, 0, count);
+        }
+        if (in.read() != -1) throw new IOException("Unexpected trailing voice data");
+        packed.flip();
+        return new JiyueTts(id, packed);
+    }
 
     private static ByteBuffer map(File file) throws IOException {
         try (FileInputStream input = new FileInputStream(file)) {

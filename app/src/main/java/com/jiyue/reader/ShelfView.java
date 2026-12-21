@@ -71,6 +71,7 @@ final class ShelfView extends LinearLayout {
     private Button choose;
     private EditText search;
     private PopupWindow popup;
+    private SourceSwitchController sourceSwitch;
     private boolean grid, searching, onlineMode = true;
     private String query = "";
     private String submitted = "";
@@ -435,9 +436,25 @@ final class ShelfView extends LinearLayout {
             filterBooks();
         });
         menuOption(options, R.drawable.shelf_menu_group, "移至分组", () -> management.move(Collections.singletonList(id)));
+        String format = library.format(id);
+        if ("在线".equals(format) || "离线".equals(format)
+                || (format.isEmpty() && new java.io.File(Book.library(getContext()), id + "/online.json").isFile())) {
+            menuOption(options, R.drawable.shelf_menu_sources, "换源", () -> switchSource(id));
+        }
         menuRule(options);
         menuOption(options, R.drawable.shelf_menu_remove, "从书架移除", () -> management.remove(Collections.singletonList(id)));
         showPopup(anchor, options);
+    }
+
+    private void switchSource(String id) {
+        if (sourceSwitch != null) sourceSwitch.close();
+        sourceSwitch = new SourceSwitchController(getContext(), appearance, start -> {
+            if (library.switchShelfEdition(id, start)) {
+                refreshGroupsAndBooks();
+                Ui.feedback(this, appearance, "已切换书源");
+            }
+        });
+        sourceSwitch.showFromShelf(id);
     }
 
     private void menuRule(LinearLayout options) {
@@ -499,6 +516,7 @@ final class ShelfView extends LinearLayout {
 
     @Override protected void onDetachedFromWindow() {
         if (popup != null) popup.dismiss();
+        if (sourceSwitch != null) sourceSwitch.close();
         sources.close();
         management.close();
         super.onDetachedFromWindow();

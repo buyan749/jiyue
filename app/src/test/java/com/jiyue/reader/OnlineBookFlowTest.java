@@ -1,5 +1,6 @@
 package com.jiyue.reader;
 
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -25,6 +26,7 @@ import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.ConscryptMode;
@@ -118,6 +120,7 @@ public class OnlineBookFlowTest {
     @Test public void searchTwoSourcesSelectEditionRotateDuringDownloadAndReopenFromShelfOffline() throws Exception {
         // Block a chapter beyond the two-chapter prefetch window so only the download owns it.
         eightChapterFixture = true;
+        alternateSourceFixture = true;
         holdFinalChapter = true;
         startSite();
         controller = Robolectric.buildActivity(MainActivity.class).setup();
@@ -141,12 +144,15 @@ public class OnlineBookFlowTest {
         assertEquals(2, results.getCount());
         assertEquals("2 / 2 个书源成功  ▾", results.getItemAtPosition(1));
         await(() -> findText(results, "渔村少年收到了一封...") != null);
-        assertFalse(requests.contains("GET /shuhaige/other/"));
+        await(() -> findText(results, "最新章节：第四章 替代") != null);
+        assertFalse(requests.contains("GET /shuhaige/b/3"));
         chooseFirst(results);
         ActionSheet details = (ActionSheet) ShadowDialog.getLatestDialog();
         View panel = details.getWindow().getDecorView();
         RadioGroup editions = (RadioGroup) find(panel, RadioGroup.class::isInstance);
         assertEquals(2, editions.getChildCount());
+        await(() -> findText(editions, "最新章节：第四章 替代") != null
+                && findText(editions, "最新章节：第八章 出港") != null);
         await(() -> findText(panel, "渔村少年收到了一封来自远海的信。") != null);
         assertEquals(1, Collections.frequency(requests, "GET /shuhaige/other/"));
         assertFalse(requests.contains("GET /chapter/1"));
@@ -437,7 +443,7 @@ public class OnlineBookFlowTest {
     }
 
     @Test public void failedDownloadCanBeRetriedAndLeavingTheReaderKeepsTheShelfEmpty() throws Exception {
-        android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        Context app = RuntimeEnvironment.getApplication();
         String id = String.join("", Collections.nCopies(64, "b"));
         File dir = new File(Book.library(app), id);
         Files.createDirectories(dir.toPath());
@@ -620,6 +626,85 @@ public class OnlineBookFlowTest {
             for (String request : requests) if (request.startsWith("GET /chapter/")) result.add(request);
         }
         return result;
+    }
+
+    @Test public void shelfSwitchDiscoversMissingEditionsAndVerifiesOnlyTheSavedChapter() throws Exception {
+        alternateSourceFixture = true;
+        startSite();
+        android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        String site = "https://127.0.0.1:" + server.getLocalPort() + "/";
+        SharedPreferences.Editor prefs = app.getSharedPreferences("novel-sources", MainActivity.MODE_PRIVATE).edit();
+        for (NovelSearch.Source source : NovelSearch.loadSources(app)) {
+            boolean local = source.id.equals("so-2") || source.id.equals("so-10");
+            prefs.putBoolean(source.id + ".enabled", local);
+            if (local) prefs.putString(source.id + ".url", source.id.equals("so-2") ? site + "shuhaige/" : site);
+        }
+        prefs.apply();
+        NovelSearch.Source first = NovelSearch.loadSources(app).stream().filter(s -> s.id.equals("so-10")).findFirst().get();
+        NovelSearch.Hit hit = new NovelSearch.Hit(first, "海上来信", "林舟", site + "book/7/", "第二章 归航");
+        Book book = NovelDownloader.prepareOnlineAt(app, hit, NovelDownloader.stableBookId(hit));
+        Library library = new Library(app);
+        library.opened(book);
+        library.savePosition(book, 1, 3, .7f);
+        NovelDownloader.downloadRange(app, book, 0, 1, (done, total) -> {});
+        library.saveListenBookmark(book.id, 0, 2, false);
+        library.setPinned(book.id, true);
+        String group = library.createGroup("在读", Collections.singleton(book.id));
+        library.backToShelf();
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+
+        ListView choices = openShelfSources("第四章 替代");
+        assertTrue(choices.getItemAtPosition(0).toString().contains("当前）\n最新章节：第二章 归航"));
+        assertFalse(choices.getAdapter().isEnabled(0));
+        assertTrue(choices.getItemAtPosition(1).toString().contains("最新章节：第四章 替代"));
+        assertEquals(1, requestCount("GET /newbook/7/"));
+        assertFalse(requests.contains("GET /shuhaige/b/2"));
+        ShadowDialog.getLatestDialog().cancel();
+        idle();
+        assertEquals(Collections.singletonList(book.id), library.books());
+        assertEquals(3, library.offset(book.id));
+
+        choices = openShelfSources("第四章 替代");
+        choices.performItemClick(choices.getAdapter().getView(1, null, choices), 1, 1);
+        await(() -> !library.onShelf(book.id));
+        assertEquals(1, library.books().size());
+        String next = library.books().get(0);
+        assertEquals(group, library.groupOf(next));
+        assertTrue(library.isPinned(next));
+        assertEquals(1, library.chapter(next));
+        assertEquals(3, library.offset(next));
+        assertEquals("", library.active());
+        assertTrue(requests.contains("GET /shuhaige/b/2"));
+        assertFalse(requests.contains("GET /shuhaige/b/1"));
+        assertFalse(requests.contains("GET /shuhaige/b/3"));
+        assertEquals(1, new OnlineSourceSwitch.Editions(Book.load(activity, next)).alternatives.size());
+        assertNull(library.listenBookmark(next));
+
+        int reads = requestCount("GET /two");
+        int searches = requestCount("POST /shuhaige/search.html");
+        choices = openShelfSources("第二章 归航");
+        choices.performItemClick(choices.getAdapter().getView(1, null, choices), 1, 1);
+        await(() -> library.onShelf(book.id));
+        assertEquals(Collections.singletonList(book.id), library.books(group));
+        assertEquals("离线", library.format(book.id));
+        assertEquals(2, library.listenBookmark(book.id).offset);
+        assertEquals(reads, requestCount("GET /two"));
+        assertEquals(searches, requestCount("POST /shuhaige/search.html"));
+    }
+
+    private ListView openShelfSources(String expectedLastChapter) throws InterruptedException {
+        await(() -> label("《海上来信》的更多操作") != null);
+        click("《海上来信》的更多操作");
+        View popup = shadowOf(activity.getApplication()).getLatestPopupWindow().getContentView();
+        assertTrue(findText(popup, "换源").performClick());
+        await(() -> {
+            ActionSheet picker = (ActionSheet) ShadowDialog.getLatestDialog();
+            ListView list = picker.getListView();
+            return picker.isShowing() && list != null && list.getCount() == 2
+                    && list.getItemAtPosition(1).toString().contains(expectedLastChapter);
+        });
+        return ((ActionSheet) ShadowDialog.getLatestDialog()).getListView();
     }
 
     @Test public void failedChapterKeepsCurrentTextUntilAlternateSourceChapterIsVerified() throws Exception {
@@ -880,7 +965,7 @@ public class OnlineBookFlowTest {
                 .filter(s -> s.id.equals("so-2")).findFirst().get().withBaseUrl(site, true);
         NovelSearch.Report report = new NovelSearch.Report();
         report.hits.add(new NovelSearch.Hit(source, "海风", "林舟", site + "unused-edition/", ""));
-        report.hits.add(new NovelSearch.Hit(alternative, "海风", "林舟", site + "inline/", "", "风从海上来。"));
+        report.hits.add(new NovelSearch.Hit(alternative, "海风", "林舟", site + "inline/", "第九章 潮起", "风从海上来。"));
         List<Integer> missingNumbers = Arrays.asList(17, 35, 62, 98);
         List<NovelSearch.Hit> offscreenBooks = new ArrayList<>();
         List<String> expectedRequests = new ArrayList<>(Arrays.asList("GET /book/7/", "GET /shuhaige/other/"));
@@ -909,6 +994,8 @@ public class OnlineBookFlowTest {
         assertEquals(101, list.getCount());
         assertEquals(0, list.getFirstVisiblePosition());
         assertEquals(1, list.getChildCount());
+        assertNotNull(findText(list, "最新章节：第九章 潮起"));
+        assertFalse(requests.contains("GET /inline/"));
         assertEquals("", intros.known(missing));
         for (NovelSearch.Hit hit : offscreenBooks) assertEquals(hit.title + "的简介", intros.known(hit));
         assertNull(intros.known(last));
@@ -927,6 +1014,8 @@ public class OnlineBookFlowTest {
         await(() -> !intros.isLoading(last));
         assertNull(findText(list, "旧书的迟到简介"));
         expectedRequests.add("GET /slow-intro/");
+        await(() -> findText(list, "最新章节：第二章 归航") != null);
+        expectedRequests.add("GET /newbook/7/");
         assertRequestedOnceInAnyOrder(expectedRequests);
 
         list.performItemClick(list.getChildAt(0), 99, list.getItemIdAtPosition(99));
@@ -951,7 +1040,7 @@ public class OnlineBookFlowTest {
         NovelSearch.Source source = sources.get(0).withBaseUrl(site, true);
         NovelSearch.Source alternate = sources.get(1).withBaseUrl(site, true);
         NovelSearch.Report old = new NovelSearch.Report();
-        old.hits.add(new NovelSearch.Hit(source, "旧甲", "林舟", site + "inline/", "", "旧甲简介"));
+        old.hits.add(new NovelSearch.Hit(source, "旧甲", "林舟", site + "inline/", "第十章", "旧甲简介"));
         NovelSearch.Hit pending = new NovelSearch.Hit(source, "旧乙", "林舟", site + "slow-empty/", "");
         NovelSearch.Hit fallback = new NovelSearch.Hit(alternate, "旧乙", "林舟", site + "old-fallback/", "");
         old.hits.addAll(Arrays.asList(pending, fallback));
@@ -1061,7 +1150,8 @@ public class OnlineBookFlowTest {
             return;
         }
         String html = null;
-        if (path.equals("/shuhaige/search.html") && method.equals("POST") && body.contains("searchkey=林舟")) {
+        if (path.equals("/shuhaige/search.html") && method.equals("POST")
+                && (body.contains("searchkey=林舟") || body.contains("searchkey=海上来信"))) {
             html = "<div id=sitembox><dl><dd><h3><a href='/other/'>海上来信</a></h3></dd>"
                     + "<dd></dd><dd><span>作者：林舟</span></dd><dd class='" + (parallelSite == null ? "intro" : "intro book_des") + "'>"
                     + (parallelSite == null ? "渔村少年收到了一封..." : "渔村少年收到了一封来自远海的信。")

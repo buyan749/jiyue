@@ -151,6 +151,7 @@ public class ReadAloudSessionTest {
         assertEquals(2, recorder.lastBookmark().offset);
         assertEquals("乙。", recorder.last().sentence);
         session.resume();
+        assertEquals(1, source.requested.size());
         assertEquals("乙。" + SpeechSegmenter.JOIN + "丙。", speech.texts.get(1));
         String resumed = speech.lastId();
         session.seekTo(0, recorder.last().neighborOffset(1));
@@ -371,6 +372,7 @@ public class ReadAloudSessionTest {
         assertEquals(spoken, speech.texts.size());
         assertEquals(1, source.requested.size());
         session.resume();
+        assertEquals(1, source.requested.size());
         assertEquals("第三句。", speech.texts.get(spoken));
     }
 

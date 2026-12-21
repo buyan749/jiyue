@@ -14,8 +14,12 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /** Persists the editions returned with an online result and prepares a verified source switch. */
 final class OnlineSourceSwitch {
@@ -57,12 +61,57 @@ final class OnlineSourceSwitch {
     static final class Editions {
         final NovelSearch.Hit current;
         final List<NovelSearch.Hit> alternatives = new ArrayList<>();
+        final List<NovelSearch.Source> unsearched = new ArrayList<>();
 
         Editions(Book book) {
-            current = currentEdition(book);
-            for (NovelSearch.Hit hit : allCandidates(book, current)) {
-                if (!sameEdition(book, hit)) alternatives.add(hit);
+            this(book, null);
+        }
+
+        Editions(Book book, List<NovelSearch.Source> sources) {
+            NovelSearch.Hit stored = currentEdition(book);
+            current = configured(stored, sources);
+            Set<String> represented = new HashSet<>();
+            if (current != null) represented.add(current.source.id);
+            for (NovelSearch.Hit hit : allCandidates(book, stored)) {
+                if (sameEdition(book, hit)) continue;
+                NovelSearch.Hit available = configured(hit, sources);
+                if (available == null || !available.source.enabled) continue;
+                alternatives.add(available);
+                represented.add(available.source.id);
             }
+            if (sources != null) for (NovelSearch.Source source : sources) {
+                if (source.enabled && !represented.contains(source.id)) unsearched.add(source);
+            }
+        }
+
+        private static NovelSearch.Hit configured(NovelSearch.Hit hit, List<NovelSearch.Source> sources) {
+            if (hit == null || sources == null) return hit;
+            for (NovelSearch.Source source : sources) {
+                if (!source.id.equals(hit.source.id)) continue;
+                try {
+                    String url = NovelDownloader.rebase(hit.url, hit.source.baseUrl, source.baseUrl);
+                    return new NovelSearch.Hit(source, hit.title, hit.author, url, hit.latest, hit.intro,
+                            hit.category, hit.status, hit.coverUrl, hit.wordCount);
+                } catch (IOException ignored) { return null; }
+            }
+            return null;
+        }
+
+        void discover(String title, Consumer<NovelSearch.Hit> found) throws IOException {
+            String wanted = normalize(title);
+            String author = current == null ? "" : normalize(current.author);
+            Set<String> seen = new HashSet<>();
+            for (NovelSearch.Hit hit : alternatives) seen.add(hit.source.id);
+            Set<NovelSearch.Hit> checked = new HashSet<>();
+            Consumer<NovelSearch.Report> collect = report -> {
+                for (NovelSearch.Hit hit : report.hits) {
+                    if (seen.contains(hit.source.id) || !checked.add(hit) || !wanted.equals(normalize(hit.title))) continue;
+                    if (!author.isEmpty() && !hit.author.isEmpty() && !author.equals(normalize(hit.author))) continue;
+                    seen.add(hit.source.id);
+                    found.accept(hit);
+                }
+            };
+            collect.accept(new NovelSearch().aggregate(unsearched, title, collect));
         }
     }
 
@@ -121,12 +170,19 @@ final class OnlineSourceSwitch {
 
     static ReadingStart verify(Book original, CandidateBook candidate, int chapter,
                                int oldOffset, float fraction) throws IOException {
+        return verify(original, candidate, chapter, oldOffset, fraction, Collections.emptyList());
+    }
+
+    static ReadingStart verify(Book original, CandidateBook candidate, int chapter,
+                               int oldOffset, float fraction, List<NovelSearch.Hit> alternatives) throws IOException {
         if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
         if (chapter < 0 || chapter >= candidate.book.chapterCount()) throw new IOException("目录中没有这一章。");
         String body = candidate.book.readChapter(chapter);
         if (body == null || body.trim().isEmpty()) throw new IOException("所选书源没有返回本章正文。");
         if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-        saveCandidates(candidate.book, allCandidates(original));
+        List<NovelSearch.Hit> candidates = allCandidates(original);
+        candidates.addAll(alternatives);
+        saveCandidates(candidate.book, candidates);
         int offset = fraction >= 0f ? Math.round(body.length() * Math.min(1f, fraction))
                 : Math.max(0, Math.min(body.length(), oldOffset));
         return new ReadingStart(candidate.book, chapter, offset, body);

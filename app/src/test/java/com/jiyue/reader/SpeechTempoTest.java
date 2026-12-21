@@ -77,7 +77,10 @@ public class SpeechTempoTest {
         SpeechTempo tempo = new SpeechTempo(track, 16000);
         short[] pcm = tone(16000);
         send(tempo, pcm, 16000);
+        track.head = 731;
+        assertEquals(731, tempo.played());
         tempo.setSpeed(.5f);
+        assertEquals(731, tempo.played());
         send(tempo, pcm, 73);
         tempo.setSpeed(1.5f);
         send(tempo, pcm, 125);
@@ -93,5 +96,19 @@ public class SpeechTempoTest {
             previous = now;
         }
         assertEquals(48000, tempo.played());
+    }
+
+    @Test public void normalSpeedCountsOnlyAcceptedFramesAndIgnoresPrimingSilence() throws Exception {
+        Track track = new Track();
+        SpeechTempo tempo = new SpeechTempo(track, 22050);
+        tempo.setSpeed(1f);
+        short[] pcm = tone(22050);
+        assertEquals(137, tempo.write(pcm, 0, pcm.length));
+        track.head = 96;
+        assertEquals(96, tempo.played());
+        tempo.finishInput();
+        send(tempo, new short[1024], 32);
+        track.head = track.size;
+        assertEquals(137, tempo.played());
     }
 }

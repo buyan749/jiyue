@@ -82,6 +82,8 @@ public class ShelfOnlineTest {
         View panel = details.getWindow().getDecorView();
         assertNotNull(find(panel, v -> v instanceof TextView && "第一版简介".contentEquals(((TextView) v).getText())));
         RadioGroup editions = (RadioGroup) find(panel, RadioGroup.class::isInstance);
+        assertTrue(((TextView) editions.getChildAt(0)).getText().toString().contains("最新章节：第一回"));
+        assertTrue(((TextView) editions.getChildAt(1)).getText().toString().contains("最新章节：第二回"));
         editions.check(editions.getChildAt(1).getId());
         assertNotNull(find(panel, v -> v instanceof TextView && "第二版简介".contentEquals(((TextView) v).getText())));
         assertNull(details.getButton(DialogInterface.BUTTON_NEUTRAL));

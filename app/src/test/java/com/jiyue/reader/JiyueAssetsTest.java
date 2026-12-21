@@ -10,6 +10,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -44,20 +48,44 @@ public final class JiyueAssetsTest {
             assertEquals(sid, JiyueVoiceData.slot(JiyueVoiceData.position(sid)));
             ReadAloudPreferences.saveSelectedVoice(context, voice);
             assertEquals(voice, ReadAloudPreferences.selectedVoice(context));
-            try (AssetFileDescriptor file = assets.openFd(JiyueVoiceData.asset(sid));
-                 InputStream in = file.createInputStream()) {
+            try (DataInputStream in = new DataInputStream(assets.open(JiyueVoiceData.asset(sid)))) {
                 byte[] header = new byte[16];
-                assertEquals(16, in.read(header));
+                in.readFully(header);
                 ByteBuffer bytes = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
                 assertEquals(sid < 3 ? "JYX1" : sid < 8 ? "JYS1" : "JYT1",
                         new String(header, 0, 4, StandardCharsets.US_ASCII));
                 assertEquals(IDS[sid], bytes.getInt(4));
-                assertEquals(file.getLength(), 16L + bytes.getInt(8));
+                assertEquals(bytes.getInt(8), in.available());
             }
             try (AssetFileDescriptor clip = assets.openFd("voice-previews/" + sid + ".wav")) {
                 assertTrue(clip.getLength() > 32000);
             }
         }
+    }
+
+    @Test public void streamedVoiceAcceptsShortReadsAndRejectsInvalidData() throws Exception {
+        System.loadLibrary("jiyue_tts");
+        AssetManager assets = RuntimeEnvironment.getApplication().getAssets();
+        int id = JiyueVoiceData.id(0);
+        try (InputStream in = new FilterInputStream(assets.open(JiyueVoiceData.asset(0))) {
+            @Override public int available() { return 0; }
+            @Override public int read(byte[] data, int offset, int length) throws IOException {
+                return super.read(data, offset, Math.min(length, 4093));
+            }
+        }; JiyueTts voice = JiyueTts.fromStream(id, in)) {
+            assertEquals(16000, voice.sampleRate());
+        }
+        byte[] sample = new byte[32];
+        try (DataInputStream in = new DataInputStream(assets.open(JiyueVoiceData.asset(0)))) {
+            in.readFully(sample);
+        }
+        assertThrows(IOException.class, () -> JiyueTts.fromStream(id + 1, new ByteArrayInputStream(sample)));
+        assertThrows(IOException.class, () -> JiyueTts.fromStream(id, new ByteArrayInputStream(sample)));
+        ByteBuffer header = ByteBuffer.wrap(sample).order(ByteOrder.LITTLE_ENDIAN);
+        header.putInt(8, Integer.MAX_VALUE);
+        assertThrows(IOException.class, () -> JiyueTts.fromStream(id, new ByteArrayInputStream(sample)));
+        header.putInt(8, 15);
+        assertThrows(IOException.class, () -> JiyueTts.fromStream(id, new ByteArrayInputStream(sample)));
     }
 
     @Test public void nativeBatchReportsEachSentenceInTheSubmittedUtf16Text() throws Exception {
@@ -147,7 +175,7 @@ public final class JiyueAssetsTest {
         }
     }
 
-    @Test public void assetMappingAndNativeRenderingAcrossAllTenVoices() throws Exception {
+    @Test public void assetLoadingAndNativeRenderingAcrossAllTenVoices() throws Exception {
         JiyueSpeech.NativeModel model = new JiyueSpeech.NativeModel(
                 RuntimeEnvironment.getApplication().getAssets());
         Set<Long> rendered = new HashSet<>();

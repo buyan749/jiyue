@@ -65,6 +65,23 @@ public class ReaderHighlightTest {
         assertEquals(0, draw(layout, 1).getPixel(x, y));
     }
 
+    @Test public void firstParagraphHighlightLeavesTheIndentAndParagraphGapClear() {
+        String text = "山路。\n山路。";
+        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(20);
+        CharSequence styled = ReaderText.style(text, "第一章", paint, 200);
+        Layout lines = StaticLayout.Builder.obtain(styled, 0, styled.length(), paint, 200)
+                .setIncludePad(false).build();
+        assertEquals(40, lines.getPrimaryHorizontal(0), .1f);
+        assertTrue(lines.getLineBottom(0) > lines.getHeight() - lines.getLineTop(1));
+        highlight.set(playing(text, 0, "山路。"));
+        Bitmap image = draw(lines, 1);
+        int x = (int) lines.getPrimaryHorizontal(1);
+        assertEquals(0, image.getPixel(20, lines.getLineBaseline(0)));
+        assertNotEquals(0, image.getPixel(x, lines.getLineBaseline(0)));
+        assertEquals(0, image.getPixel(x, lines.getLineBottom(0) - 1));
+    }
+
     @Test public void softWrapsStopAtTextEdgesAndUseTheSelectedPaperColor() {
         String text = "abcdefghijklmnopqrstuvw";
         Layout layout = layout(text, 10);

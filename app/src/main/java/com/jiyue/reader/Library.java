@@ -125,6 +125,26 @@ final class Library {
         }
     }
 
+    /** A manual switch keeps this shelf slot. Files and bookmarks stay with their editions. */
+    boolean switchShelfEdition(String original, ReadingStart start) {
+        synchronized (SHELF_LOCK) {
+            List<String> books = ids("books");
+            Book next = start.book;
+            if (!books.contains(original) || original.equals(next.id)) return false;
+            books.remove(next.id);
+            books.set(books.indexOf(original), next.id);
+            SharedPreferences.Editor edit = prefs.edit().putString("books", new JSONArray(books).toString())
+                    .putString("title." + next.id, next.title)
+                    .putInt("sections." + next.id, next.chapterCount())
+                    .putString("group." + next.id, groupOf(original))
+                    .putBoolean("pinned." + next.id, isPinned(original));
+            if (format(next.id).isEmpty()) edit.putString("format." + next.id, "在线");
+            putPosition(edit, next, start.chapter, start.offset, start.progress());
+            edit.apply();
+            return true;
+        }
+    }
+
     String groupOf(String bookId) { return prefs.getString("group." + bookId, UNGROUPED); }
 
     List<Group> groups() {

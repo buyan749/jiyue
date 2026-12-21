@@ -41,8 +41,9 @@ android {
     }
 
     sourceSets.main.jniLibs.srcDir(ttsBuild.map { it.dir('android') })
-    // AssetManager.openFd requires seekable, uncompressed files for mmap and MediaPlayer.
-    androidResources { noCompress += ['jys', 'jyx', 'jyt', 'wav'] }
+    // Stream compressed X40/Sogou assets. Keep the larger Tencent models
+    // mappable and the WAV previews seekable via AssetManager.openFd.
+    androidResources { noCompress += ['jyt', 'wav'] }
     packaging {
         jniLibs {
             useLegacyPackaging true

@@ -13,11 +13,7 @@ import android.graphics.Typeface;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.RelativeSizeSpan;
-import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.TouchDelegate;
@@ -94,7 +90,7 @@ public final class ReadingView extends FrameLayout {
         @Override public void onReceive(Context context, Intent intent) { updateBattery(intent); }
     };
 
-    private CharSequence sectionText = "";
+    private String sectionText = "";
     private ReadingSettings.Flip mode = ReadingSettings.Flip.COVER;
     private Future<?> task;
     private int requestNumber, targetChapter, displayed = -1, anchor, side;
@@ -156,7 +152,7 @@ public final class ReadingView extends FrameLayout {
         header.addView(back, dp(23), Ui.MATCH);
         header.addView(heading, Ui.weight());
         composeBars();
-        pages = new ReaderPages(context, highlight, new ReaderPages.Actions() {
+        pages = new ReaderPages(context, book, highlight, new ReaderPages.Actions() {
             @Override public void menu() { ReadingView.this.listener.onPageTapped(); }
             @Override public boolean turn(int direction) { return turnPage(direction); }
             @Override public void pagesChanged() {
@@ -474,7 +470,7 @@ public final class ReadingView extends FrameLayout {
         pendingRead = false;
         flushPosition();
         displayed = targetChapter = target;
-        sectionText = styledText(book, target, text);
+        sectionText = text;
         anchor = fraction >= 0f ? Math.round(fraction * text.length()) : Math.max(0, Math.min(offset, text.length()));
         atBookEnd = target == book.chapterCount() - 1 && anchor == text.length();
         heading.setText(book.chapterTitle(target));
@@ -489,23 +485,12 @@ public final class ReadingView extends FrameLayout {
         scheduleAheadAfterFrame();
     }
 
-    static CharSequence styledText(Book book, int chapter, String text) {
-        int end = text.indexOf('\n');
-        if (end < 0) end = text.length();
-        String title = book.chapterTitle(chapter).replace('　', ' ').trim();
-        if (title.isEmpty() || !title.equals(text.substring(0, end).replace('　', ' ').trim())) return text;
-        SpannableString styled = new SpannableString(text);
-        styled.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        styled.setSpan(new RelativeSizeSpan(1.16f), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return styled;
-    }
-
     private void onScrollPosition(int chapter, CharSequence text, int offset, boolean atEnd) {
         if (closed || applying || pendingRead || !isScrolling()) return;
         if (displayed != chapter) {
             flushPosition();
             displayed = targetChapter = chapter;
-            sectionText = text;
+            sectionText = text.toString();
             heading.setText(book.chapterTitle(chapter));
             listener.onChapterChanged(chapter);
             scheduleAheadAfterFrame();

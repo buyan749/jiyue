@@ -73,7 +73,8 @@ void sg_gru_step(const float *input, const float *recurrent, const float *bias,
                  int hidden, float *state, float *out);
 int sg_vocode(const float *, const float *, int, float *);
 /* Stream a window beginning at mel frame left. Supply 30 frames of history at
- * inner seams and end on a 10-frame boundary or the utterance end. Writes
- * max(0, 320*n - 800) raw samples, before the first-order output filter. */
+ * inner seams and end on a 10-frame boundary or the utterance end. Output
+ * spans max(0, 320*n - 800) samples. For interior windows ignore the first
+ * 30*320 - 800 samples, which are history and may be left unwritten. */
 int sg_vocode_stream(const float *weights, const float *mel, int n, int left, float *pcm);
 #endif

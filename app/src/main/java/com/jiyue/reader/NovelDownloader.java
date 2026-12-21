@@ -326,7 +326,7 @@ final class NovelDownloader {
         if (!hit.intro.isEmpty()) return hit.intro;
         Document detail;
         try {
-            detail = web.get(hit.source, hit.url);
+            detail = web.resultPage(hit, hit.url, false);
         } catch (IOException e) {
             checkCancelled();
             NovelDownloader book = new NovelDownloader(web, hit);
@@ -342,7 +342,7 @@ final class NovelDownloader {
     }
 
     private String directoryPreview() throws IOException {
-        Document directory = web.get(hit.source, directoryUrl);
+        Document directory = web.resultPage(hit, directoryUrl, false);
         String intro = NovelSearch.bookIntro(hit.source, directory, hit.title);
         return intro.isEmpty() ? excerpt(directory) : intro;
     }
@@ -489,7 +489,25 @@ final class NovelDownloader {
         writer.finish(hit.title);
     }
 
+    static String latestChapter(NovelSearch web, NovelSearch.Hit hit) throws IOException {
+        if (!hit.latest.isEmpty()) return hit.latest;
+        NovelDownloader book = new NovelDownloader(web, hit);
+        Map<String, String> chapters = book.readDirectory(null, true);
+        boolean descending = book.toc.optBoolean("isDesc");
+        String latest = "";
+        for (String title : chapters.values()) {
+            if (title.equals("正文")) continue;
+            latest = title;
+            if (descending) break;
+        }
+        return latest;
+    }
+
     private LinkedHashMap<String, String> readDirectory(Opening opening) throws IOException {
+        return readDirectory(opening, false);
+    }
+
+    private LinkedHashMap<String, String> readDirectory(Opening opening, boolean latestOnly) throws IOException {
         LinkedHashMap<String, String> chapters = new LinkedHashMap<>();
         String baseRule = toc.optString("baseUri");
         String chapterBase = baseRule.isEmpty() ? null : fromBookTemplate(baseRule);
@@ -500,7 +518,8 @@ final class NovelDownloader {
         String verifiedFirst = null;
         for (int index = 0; index < pages.size(); index++) {
             checkCancelled();
-            Document page = fetchPage(pages.get(index));
+            Document page = latestOnly && index == 0
+                    ? web.resultPage(hit, directoryUrl, true) : fetchPage(pages.get(index));
             seen.add(page.location());
             Elements items = page.select(toc.optString("item"));
             int count = 0;
@@ -515,6 +534,7 @@ final class NovelDownloader {
                 if (chapters.size() > Book.MAX_SECTIONS) throw new IOException("这本书的章节过多。");
             }
             if (count == 0) throw new IOException("书源的目录页没有返回章节，请检查书源或换源。");
+            if (latestOnly && toc.optBoolean("isDesc")) break;
             String selector = toc.optString("nextPage");
             if (selector.isEmpty()) continue;
             Elements navigation = page.select(selector);
@@ -748,7 +768,7 @@ final class NovelDownloader {
         } catch (IllegalArgumentException e) { throw new IOException("书源章节地址格式有误。", e); }
     }
 
-    private static String rebase(String address, String oldBase, String newBase) throws IOException {
+    static String rebase(String address, String oldBase, String newBase) throws IOException {
         try {
             java.net.URI uri = java.net.URI.create(address);
             String path = uri.getRawPath();

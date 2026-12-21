@@ -28,11 +28,12 @@ final class ReaderPages extends View {
         void pagesChanged();
     }
 
+    private final Book book;
     private final Actions actions;
     private final ReaderHighlight highlight;
     private final Paint decoration = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path fold = new Path();
-    private CharSequence content = "";
+    private String content = "";
     private Typeface font = Typeface.DEFAULT;
     private float size = 20;
     private float spacing = 1.35f;
@@ -52,8 +53,9 @@ final class ReaderPages extends View {
     private int direction;
     private ReadingSettings.Flip mode = ReadingSettings.Flip.COVER;
 
-    ReaderPages(Context context, ReaderHighlight highlight, Actions actions) {
+    ReaderPages(Context context, Book book, ReaderHighlight highlight, Actions actions) {
         super(context);
+        this.book = book;
         this.actions = actions;
         this.highlight = highlight;
         setClickable(true);
@@ -79,7 +81,7 @@ final class ReaderPages extends View {
         invalidate();
     }
 
-    void show(int chapter, CharSequence text, int offset, int step) {
+    void show(int chapter, String text, int offset, int step) {
         Sheet previous = layout;
         int previousPage = current;
         this.chapter = chapter;
@@ -128,7 +130,7 @@ final class ReaderPages extends View {
         stopAnimation();
         int width = getWidth();
         int height = getHeight() - 2 * verticalInset();
-        if (width <= 0 || height <= 0) {
+        if (chapter < 0 || width <= 0 || height <= 0) {
             layout = null;
             return;
         }
@@ -142,7 +144,8 @@ final class ReaderPages extends View {
         paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size,
                 getResources().getDisplayMetrics()));
         paint.setColor(ink);
-        StaticLayout lines = StaticLayout.Builder.obtain(content, 0, content.length(), paint, columnWidth)
+        CharSequence styled = ReaderText.style(content, book.chapterTitle(chapter), paint, columnWidth);
+        StaticLayout lines = StaticLayout.Builder.obtain(styled, 0, styled.length(), paint, columnWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false)
                 .setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
                 .setLineSpacing(0, spacing).build();

@@ -40,7 +40,8 @@ final class ReaderHighlight {
         if (canvas.clipPath(selection)) {
             int last = layout.getLineForOffset(end - 1);
             for (int line = layout.getLineForOffset(start); line <= last; line++) {
-                int bottom = Build.VERSION.SDK_INT >= 34 ? layout.getLineBottom(line, false)
+                int bottom = Build.VERSION.SDK_INT >= 34
+                        ? layout.getLineBottom(line, false) - ReaderText.paragraphGap(layout, line)
                         : Math.min(layout.getLineBottom(line), layout.getLineBaseline(line)
                                 + (int) Math.ceil(layout.getPaint().descent()));
                 canvas.drawRect(layout.getLineLeft(line), layout.getLineTop(line),
