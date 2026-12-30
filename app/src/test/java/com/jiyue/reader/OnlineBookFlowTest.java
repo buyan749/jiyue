@@ -89,7 +89,7 @@ public class OnlineBookFlowTest {
     private ExecutorService parallelSite;
     private byte[] coverPng;
     private boolean eightChapterFixture;
-    private boolean holdFinalChapter;
+    private boolean holdFinalChapter, holdFourthChapter;
     private boolean alternateSourceFixture;
     private boolean unavailableChapter503;
     private boolean firstChapterFailureFixture;
@@ -487,6 +487,40 @@ public class OnlineBookFlowTest {
         String id = NovelDownloader.stableBookId(hit);
         NovelDownloader.prepareOnlineAt(context, hit, id);
         return Book.load(context, id);
+    }
+
+    @Test public void autoReadWaitsAtShortChapterBoundaryWithoutMovingBackOrPrefetchingFurther() throws Exception {
+        eightChapterFixture = true;
+        holdFourthChapter = true;
+        Context app = RuntimeEnvironment.getApplication();
+        Book book = prepareListeningBook(app);
+        new Library(app).opened(book);
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+        await(() -> label("第一章 出港") != null && requestCount("GET /chapter/3") == 1);
+        openReadingMenu();
+        click("设置");
+        click("自动阅读");
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        await(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(2) != null);
+        ScrollChapters scroll = (ScrollChapters) view(ScrollChapters.class::isInstance);
+        assertEquals(0, requestCount("GET /chapter/4"));
+        reader.advanceAutoRead(scroll.getHeight(), 0);
+        await(() -> requestCount("GET /chapter/4") == 1 && reader.autoReadHeight() > 0);
+        assertEquals(1, reader.navigationChapter());
+        int boundary = scroll.getScrollY();
+        assertTrue(boundary > 0);
+        assertFalse(reader.advanceAutoRead(1, 0));
+        assertEquals(boundary, scroll.getScrollY());
+        assertEquals(0, requestCount("GET /chapter/5"));
+        assertEquals(1, requestCount("GET /chapter/4"));
+        allowChapterContinuation.countDown();
+        await(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(3) != null);
+        assertEquals(boundary, scroll.getScrollY());
+        reader.advanceAutoRead(scroll.getHeight(), 0);
+        assertEquals(2, reader.navigationChapter());
+        await(() -> requestCount("GET /chapter/5") == 1);
+        assertEquals(0, requestCount("GET /chapter/6"));
     }
 
     @Test public void fullPlayerOnlyAddsAnOnlineBookOnExplicitShelfAction() throws Exception {
@@ -1223,6 +1257,15 @@ public class OnlineBookFlowTest {
                     + "</h1><div id=txt>" + (first ? "木舟驶出港口。" : "灯塔亮起来了。") + "</div></div>";
         } else if (eightChapterFixture && path.matches("/chapter/[1-8]")) {
             int number = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
+            if (holdFourthChapter && number == 4) {
+                try {
+                    if (!allowChapterContinuation.await(10, TimeUnit.SECONDS))
+                        throw new IOException("等待第四章响应超时");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(e);
+                }
+            }
             if (holdFinalChapter && number == 8) {
                 lastChapterRequested.countDown();
                 try {

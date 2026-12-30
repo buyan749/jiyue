@@ -202,6 +202,11 @@ final class ReadingMenu extends FrameLayout {
         setVisibility(GONE);
     }
 
+    void setAutoSpeedPanel(View panel) {
+        topBar.setVisibility(panel == null ? VISIBLE : GONE);
+        setSettingsPanel(panel, true);
+    }
+
     void setSettingsPanel(View panel, boolean secondary) {
         if (settingsPanel == panel && secondaryPage == secondary) return;
         if (settingsPanel != panel) {

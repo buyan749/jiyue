@@ -38,6 +38,8 @@ final class ReadingSettings {
     static final Typeface[] FONTS = {Typeface.DEFAULT, Typeface.SERIF, Typeface.DEFAULT_BOLD};
     static final int[] MARGINS = {8, 16, 24, 36, 48};
     static final float[] LINES = {1.05f, 1.15f, 1.25f, 1.35f, 1.5f, 1.65f, 1.8f};
+    private static final String AUTO_SPEED = "autoReadSpeed";
+    private static final int[] LEGACY_SPEEDS = {1, 17, 34, 50, 67, 83, 100};
     private static final Paper[] LEGACY_PAPERS = {Paper.WHITE, Paper.KRAFT, Paper.JADE, Paper.NIGHT};
     private final SharedPreferences prefs;
     Paper paper;
@@ -45,7 +47,6 @@ final class ReadingSettings {
     Flip flip;
     int font, size, marginDp, lineStep, light, speed;
     boolean systemLight, eyeComfort, singleHand, dual, volume, statusBar, navigationBar;
-    private boolean autoRead;
     private String page = "main";
     private WeakReference<SettingsPanel> panel = new WeakReference<>(null);
 
@@ -62,7 +63,8 @@ final class ReadingSettings {
         marginDp = clamp(prefs.getInt("margin", 24), 8, 48);
         lineStep = clamp(prefs.getInt("lineStep", 3), 0, LINES.length - 1);
         light = clamp(prefs.getInt("screenLight", 128), 1, 255);
-        speed = clamp(prefs.getInt("speed", 3), 0, 6);
+        int legacy = clamp(prefs.getInt("speed", 3), 0, LEGACY_SPEEDS.length - 1);
+        speed = clamp(prefs.getInt(AUTO_SPEED, LEGACY_SPEEDS[legacy]), 1, 100);
         systemLight = prefs.getBoolean("systemLight", true);
         eyeComfort = prefs.getBoolean("eyeComfort", false);
         singleHand = prefs.getBoolean("singleHand", false);
@@ -108,14 +110,10 @@ final class ReadingSettings {
     boolean showStatusBar() { return statusBar; }
     boolean showNavigationBar() { return navigationBar; }
     boolean volumeTurns() { return volume; }
-    boolean autoRead() { return autoRead; }
-    int autoIntervalMillis() { return 24000 - speed * 3000; }
-    void stopAutoRead() {
-        if (!autoRead) return;
-        autoRead = false;
-        updateVisiblePanel();
+    void saveAutoSpeed(int value) {
+        speed = clamp(value, 1, 100);
+        prefs.edit().putInt(AUTO_SPEED, speed).apply();
     }
-    void toggleAutoRead() { autoRead = !autoRead; }
 
     int marginStep() {
         int nearest = 0;
@@ -142,9 +140,14 @@ final class ReadingSettings {
     }
 
     void apply(ReadingView reader) {
+        apply(reader, false);
+    }
+
+    void apply(ReadingView reader, boolean automatic) {
+        Flip effective = automatic ? Flip.SCROLL : flip;
         reader.applyStyle(background(), foreground(), FONTS[font], size, marginDp,
-                LINES[lineStep], flip, singleHand);
-        reader.setDoubleColumn(dual && flip != Flip.SCROLL);
+                LINES[lineStep], effective, singleHand);
+        reader.setDoubleColumn(dual && effective != Flip.SCROLL);
         reader.setHighlightColor(paper.highlight);
         reader.setPaperTexture(paperTexture());
     }
@@ -166,11 +169,11 @@ final class ReadingSettings {
                 .putBoolean("volumeTurn", volume).putBoolean("statusBar", statusBar)
                 .putBoolean("navigationBar", navigationBar).putBoolean("eyeComfort", eyeComfort)
                 .putBoolean("systemLight", systemLight).putInt("screenLight", light)
-                .putInt("speed", speed).apply();
+                .apply();
     }
 
-    View panel(Activity activity, Runnable refresh, Runnable close) {
-        SettingsPanel view = new SettingsPanel(activity, this, refresh, close);
+    View panel(Activity activity, Runnable refresh, Runnable autoRead) {
+        SettingsPanel view = new SettingsPanel(activity, this, refresh, autoRead);
         panel = new WeakReference<>(view);
         view.display();
         return view;

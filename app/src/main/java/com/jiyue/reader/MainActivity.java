@@ -8,11 +8,10 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -34,7 +33,7 @@ public final class MainActivity extends Activity {
     private ReadingMenu menu;
     private View settingsPanel;
     private ChapterDirectory directory;
-    private enum Layer { TEXT, MENU, SETTINGS, DIRECTORY, LISTEN }
+    private enum Layer { TEXT, MENU, SETTINGS, AUTO_SPEED, DIRECTORY, LISTEN }
     private Layer layer = Layer.TEXT;
     private Layer restoreLayer = Layer.TEXT;
     private String restoreSettingsPage = "main";
@@ -56,14 +55,8 @@ public final class MainActivity extends Activity {
     private boolean seekPreview;
     private String pendingListenBook;
     private boolean listenIntentConsumed;
-    private final Handler clock = new Handler(Looper.getMainLooper());
-    private final Runnable autoPage = new Runnable() {
-        @Override public void run() {
-            if (!canAutoRead()) return;
-            if (!reader.turnPage(1)) settings.stopAutoRead();
-            scheduleAutoRead();
-        }
-    };
+    private AutoReadController autoRead;
+    private boolean touching;
 
     @Override protected void onCreate(Bundle state) {
         if (state != null && state.getInt("stateVersion") == 0) {
@@ -86,6 +79,7 @@ public final class MainActivity extends Activity {
         boolean reconfigured = state != null && previous != null;
         if (reconfigured) {
             restoreLayer = Layer.valueOf(state.getString("readerLayer", "TEXT"));
+            if (restoreLayer == Layer.AUTO_SPEED) restoreLayer = Layer.TEXT;
             restoreListenText = state.getBoolean("listenText");
             restoreSettingsPage = state.getString("settingsPage", "main");
         }
@@ -301,16 +295,16 @@ public final class MainActivity extends Activity {
                 refreshListenPanelPosted();
             }
             @Override public void onReadError(String error) {
-                settings.stopAutoRead();
-                scheduleAutoRead();
+                stopAutoRead(false);
                 message(error);
             }
             @Override public void onReadError(int failedChapter, int failedOffset, float fraction, String error) {
-                settings.stopAutoRead();
-                scheduleAutoRead();
+                stopAutoRead(false);
                 showChapterReadError(book, failedChapter, failedOffset, fraction, error);
             }
             @Override public void onPageTapped() { showLayer(Layer.MENU); }
+            @Override public void onAutoSpeed() { showLayer(Layer.AUTO_SPEED); }
+            @Override public void onAutoReadReady() { scheduleAutoRead(); }
             @Override public void onReaderBack() { showShelf(); }
         }, start.text, localReadingOnly(restoreLayer));
         screen.addView(reader, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
@@ -447,17 +441,22 @@ public final class MainActivity extends Activity {
             settingsPanel = null;
             settings.restorePage("main");
         }
+        if (layer == Layer.AUTO_SPEED && next != Layer.AUTO_SPEED) menu.setAutoSpeedPanel(null);
         layer = next;
         reader.setLocalOnly(localReadingOnly(layer));
         boolean toolsVisible = layer == Layer.MENU || layer == Layer.SETTINGS;
         if (toolsVisible) refreshReadingMenuActions();
-        menu.setVisibility(toolsVisible ? View.VISIBLE : View.GONE);
+        menu.setVisibility(toolsVisible || layer == Layer.AUTO_SPEED ? View.VISIBLE : View.GONE);
         reader.setImportantForAccessibility(layer == Layer.TEXT ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         menu.setPosition(chapter, progress);
         if (next == Layer.SETTINGS && settingsPanel == null) {
-            settingsPanel = settings.panel(this, this::refreshStyle, () -> showLayer(Layer.TEXT));
+            settingsPanel = settings.panel(this, this::refreshStyle, this::openAutoRead);
             menu.setSettingsPanel(settingsPanel, !"main".equals(settings.page()));
+        } else if (next == Layer.AUTO_SPEED) {
+            SettingsPanel speedPanel = new SettingsPanel(this, settings, this::refreshStyle, this::openAutoRead);
+            speedPanel.showAutoSpeed(() -> stopAutoRead(false));
+            menu.setAutoSpeedPanel(speedPanel);
         } else if (next == Layer.DIRECTORY) {
             directory = new ChapterDirectory(this, current, chapter, settings,
                     () -> showLayer(Layer.TEXT), target -> {
@@ -543,8 +542,7 @@ public final class MainActivity extends Activity {
         if (reader != null) reader.setLocalOnly(localReadingOnly(layer));
         if (layer == Layer.LISTEN) refreshListenPanel();
         refreshListenControls();
-        clock.removeCallbacks(autoPage);
-        if (layer == Layer.TEXT && resumed) scheduleAutoRead();
+        scheduleAutoRead();
     }
 
     private void refreshListenControls() {
@@ -596,7 +594,7 @@ public final class MainActivity extends Activity {
     private void refreshStyle() {
         if (reader == null) return;
         int bg = settings.background();
-        settings.apply(reader);
+        settings.apply(reader, autoRead != null);
         settings.applyWindow(this, true);
         screen.setBackgroundColor(bg);
         menu.applyColors(settings);
@@ -635,14 +633,53 @@ public final class MainActivity extends Activity {
         if (focused && reader != null) updateReadingWindow();
     }
 
-    private boolean canAutoRead() {
-        return resumed && reader != null && layer == Layer.TEXT && settings.autoRead()
-                && !readAloudClient.state().isPlayingOrPreparing();
+    private void openAutoRead() {
+        if (autoRead != null) {
+            showLayer(Layer.AUTO_SPEED);
+            return;
+        }
+        autoRead = new AutoReadController(new AutoReadController.Target() {
+            @Override public int height() { return reader.autoReadHeight(); }
+            @Override public int speed() { return settings.speed; }
+            @Override public boolean advance(int pixels, float fraction) {
+                if (reader.advanceAutoRead(pixels, fraction)) return true;
+                if (reader.reachedEnd()) stopAutoRead(true);
+                return false;
+            }
+        });
+        reader.setAutoRead(true, false);
+        refreshStyle();
+        showLayer(Layer.TEXT);
+    }
+
+    private void stopAutoRead(boolean finished) {
+        if (autoRead == null) return;
+        autoRead.setRunning(false);
+        autoRead = null;
+        reader.setAutoRead(false, finished && settings.flip != ReadingSettings.Flip.SCROLL);
+        refreshStyle();
+        if (layer == Layer.AUTO_SPEED) showLayer(Layer.TEXT);
+        reader.flushPosition();
     }
 
     private void scheduleAutoRead() {
-        clock.removeCallbacks(autoPage);
-        if (canAutoRead()) clock.postDelayed(autoPage, settings.autoIntervalMillis());
+        if (autoRead == null) return;
+        autoRead.setRunning(resumed && !touching && layer == Layer.TEXT
+                && !readAloudClient.state().isPlayingOrPreparing() && reader.autoReadHeight() > 0);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            touching = true;
+            scheduleAutoRead();
+        }
+        boolean handled = super.dispatchTouchEvent(event);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            touching = false;
+            scheduleAutoRead();
+        }
+        return handled;
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
@@ -698,8 +735,8 @@ public final class MainActivity extends Activity {
         resumed = false;
         if (sourceJob != null) sourceJob.detach();
         if (reader != null) reader.setReadAloudState(readAloudClient.state(), false);
-        settings.stopAutoRead();
-        clock.removeCallbacks(autoPage);
+        stopAutoRead(false);
+        touching = false;
         if (reader != null) reader.flushPosition();
         super.onPause();
     }
@@ -707,7 +744,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("stateVersion", 1);
         state.putBoolean("importingSource", sourceJob != null);
-        state.putString("readerLayer", layer.name());
+        state.putString("readerLayer", layer == Layer.AUTO_SPEED ? Layer.TEXT.name() : layer.name());
         state.putBoolean("listenText", listenPanel != null && listenPanel.isFollowing());
         state.putString("settingsPage", settings.page());
         state.putBoolean("listenIntentConsumed", listenIntentConsumed);
@@ -728,8 +765,9 @@ public final class MainActivity extends Activity {
         if (sourceSwitch != null) sourceSwitch.close();
         sourceSwitch = null;
         if (screen != null) screen.setOnApplyWindowInsetsListener(null);
-        clock.removeCallbacks(autoPage);
-        settings.stopAutoRead();
+        if (autoRead != null) autoRead.setRunning(false);
+        autoRead = null;
+        touching = false;
         settings.restorePage("main");
         layer = Layer.TEXT;
         startingFromMenu = false;

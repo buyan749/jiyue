@@ -124,6 +124,43 @@ public class ScrollPositionTest {
         assertEquals(0, current);
     }
 
+    @Test public void nativeScrollingKeepsPartiallyVisibleLineWhenFooterChanges() throws Exception {
+        open(String.join("", Collections.nCopies(60, "路过山林。\n")));
+        await(() -> laidOutChapter(0));
+        ScrollChapters scroll = (ScrollChapters) reader.findViewWithTag(0).getParent().getParent();
+        int height = scroll.getHeight();
+        scroll.scrollTo(0, 73);
+        int offset = reader.visiblePosition().offset;
+        reader.setAutoRead(true, false);
+        layoutReader();
+        assertTrue(scroll.getHeight() < height);
+        assertEquals(73, scroll.getScrollY());
+        assertEquals(offset, reader.visiblePosition().offset);
+        assertTrue(reader.advanceAutoRead(0, .5f));
+        assertEquals(73, scroll.getScrollY());
+        reader.setAutoRead(false, false);
+        layoutReader();
+        assertEquals(height, scroll.getHeight());
+        assertEquals(73, scroll.getScrollY());
+        assertEquals(offset, reader.visiblePosition().offset);
+    }
+
+    @Test public void finalScreenSpanningChaptersRestoresLastPageAndFullProgress() throws Exception {
+        open("甲", "乙", "丙");
+        await(() -> laidOutChapter(2));
+        reader.setAutoRead(true, false);
+        layoutReader();
+        assertFalse(reader.advanceAutoRead(1, 0));
+        assertTrue(reader.reachedEnd());
+        reader.setAutoRead(false, true);
+        reader.applyStyle(0xffffffff, 0xff262626, Typeface.DEFAULT, 20, 16, 1.35f,
+                ReadingSettings.Flip.NONE, false);
+        layoutReader();
+        assertEquals(2, current);
+        assertEquals(2, reader.visiblePosition().chapter);
+        assertEquals(1f, progress, 0f);
+    }
+
     @Test public void shortBookShowsFullProgressAndKeepsFirstVisibleChapterCurrent() throws Exception {
         open("甲", "乙", "丙");
         await(() -> laidOutChapter(2));

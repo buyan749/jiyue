@@ -77,6 +77,59 @@ public class ReaderFlowTest {
         if (controller != null) controller.pause().stop().destroy();
     }
 
+    @Test public void autoReadUsesVisiblePageAndSharesSpeedControlsAcrossBothEntries() throws Exception {
+        ReadingView reader = (ReadingView) find(ReadingView.class::isInstance);
+        ReaderPages pages = (ReaderPages) find(ReaderPages.class::isInstance);
+        reader.goToOffset(0, 30);
+        int pageStart = pages.pageStart();
+        tapPage(.5f);
+        click("设置");
+        click("自动阅读");
+        await(() -> reader.autoReadHeight() > 0);
+        assertEquals(pageStart, reader.visiblePosition().offset);
+        assertNull(find(ReadingMenu.class::isInstance));
+        assertNotNull(label("自动阅读"));
+        click("自动阅读");
+        assertNull(label("目录"));
+        assertNotNull(label("阅读速度"));
+        SeekBar speed = (SeekBar) find(SeekBar.class::isInstance);
+        assertEquals(1, speed.getMin());
+        assertEquals(100, speed.getMax());
+        assertEquals(50, speed.getProgress());
+        Bundle action = new Bundle();
+        action.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, 72f);
+        assertTrue(speed.performAccessibilityAction(
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(), action));
+        assertNotNull(label("72"));
+        activity.onBackPressed();
+        assertNull(label("阅读速度"));
+        tapPage(.5f);
+        click("设置");
+        View panel = find(SettingsPanel.class::isInstance);
+        View entry = find(panel, v -> v instanceof TextView && "自动阅读".contentEquals(((TextView) v).getText()));
+        assertTrue(entry.performClick());
+        assertNotNull(label("退出自动阅读"));
+        assertEquals(72, ((SeekBar) find(SeekBar.class::isInstance)).getProgress());
+        assertEquals(72, new ReadingSettings(activity).speed);
+        click("退出自动阅读");
+        assertNull(label("自动阅读"));
+        assertSame(pages, find(ReaderPages.class::isInstance));
+        assertEquals(pageStart, pages.position());
+    }
+
+    @Test public void rotationWithSpeedPanelReturnsToPagedText() throws Exception {
+        tapPage(.5f);
+        click("设置");
+        click("自动阅读");
+        click("自动阅读");
+        assertNotNull(label("阅读速度"));
+        controller.recreate();
+        activity = controller.get();
+        await(() -> find(ReaderPages.class::isInstance) != null && label("第1章 山间") != null);
+        assertNull(label("自动阅读"));
+        assertNull(label("阅读速度"));
+    }
+
     @Test public void serviceHighlightsTheVisibleBookOnlyAfterPlaybackStarts() throws Exception {
         ReaderPages pages = (ReaderPages) find(ReaderPages.class::isInstance);
         ReadAloudService.Client client = ReflectionHelpers.getField(activity, "readAloudClient");

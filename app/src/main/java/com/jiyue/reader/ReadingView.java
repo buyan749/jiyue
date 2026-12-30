@@ -57,6 +57,8 @@ public final class ReadingView extends FrameLayout {
         void onPageTapped();
         default void onReaderBack() { onPageTapped(); }
         default void onBookProgress(float fraction) {}
+        default void onAutoSpeed() {}
+        default void onAutoReadReady() {}
     }
 
     private final Book book;
@@ -74,7 +76,7 @@ public final class ReadingView extends FrameLayout {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LinearLayout header, footer;
     private final TextView heading, pageCount, percentage;
-    private final TextView back;
+    private final TextView back, autoSpeed;
     private final TextClock clock;
     private final BatteryIcon battery;
     private final FrameLayout body;
@@ -100,7 +102,7 @@ public final class ReadingView extends FrameLayout {
     private Typeface font = Typeface.DEFAULT;
     private boolean singleHand, doubleColumn, closed, receiverRegistered, saveScheduled;
     private boolean applying, pendingRead, atBookEnd;
-    private boolean localOnly;
+    private boolean localOnly, autoRead, onAutoSpeed;
     private Runnable reloadChapter;
     private boolean touchCandidate, multiplePointers, dragMoved, stoppedFling;
     private boolean onBackButton;
@@ -151,6 +153,11 @@ public final class ReadingView extends FrameLayout {
         back.setFocusable(true);
         header.addView(back, dp(23), Ui.MATCH);
         header.addView(heading, Ui.weight());
+        autoSpeed = info();
+        autoSpeed.setTextSize(13);
+        autoSpeed.setText("自动阅读");
+        autoSpeed.setGravity(Gravity.CENTER);
+        autoSpeed.setOnClickListener(v -> listener.onAutoSpeed());
         composeBars();
         pages = new ReaderPages(context, book, highlight, new ReaderPages.Actions() {
             @Override public void menu() { ReadingView.this.listener.onPageTapped(); }
@@ -199,10 +206,11 @@ public final class ReadingView extends FrameLayout {
         boolean online = book.isOnline();
         LinearLayout bar;
         if (isScrolling() || online) {
-            footer.setVisibility(isScrolling() ? GONE : VISIBLE);
+            footer.setVisibility(isScrolling() && !autoRead ? GONE : VISIBLE);
             bar = header;
             bar.addView(percentage);
-            if (!isScrolling()) footer.addView(pageCount);
+            if (autoRead) footer.addView(autoSpeed, Ui.MATCH, Ui.MATCH);
+            else if (!isScrolling()) footer.addView(pageCount);
         } else {
             footer.setVisibility(VISIBLE);
             bar = footer;
@@ -218,6 +226,55 @@ public final class ReadingView extends FrameLayout {
     }
 
     private boolean isScrolling() { return mode == ReadingSettings.Flip.SCROLL; }
+
+    void setAutoRead(boolean enabled, boolean finishOnLastPage) {
+        if (autoRead == enabled) return;
+        if (enabled && !isScrolling() && pages.hasLayout()) anchor = pages.pageStart();
+        if (finishOnLastPage) {
+            // The last screen can start in an earlier chapter. Reuse its loaded final text.
+            int last = book.chapterCount() - 1;
+            sectionText = scroll.lastText();
+            if (displayed != last) {
+                displayed = targetChapter = last;
+                heading.setText(book.chapterTitle(last));
+                listener.onChapterChanged(last);
+            }
+            anchor = sectionText.length();
+        }
+        autoRead = enabled;
+        scroll.setAutoRead(enabled);
+        scroll.setOnClickListener(enabled ? null : v -> listener.onPageTapped());
+        scroll.setClickable(!enabled);
+        if (isScrolling()) composeBars();
+    }
+
+    int autoReadHeight() {
+        return autoRead && !pendingRead && !applying && !closed && isScrolling()
+                && !isLayoutRequested() && scroll.ready() ? scroll.getHeight() : 0;
+    }
+
+    boolean advanceAutoRead(int pixels, float fraction) {
+        if (scroll.advance(pixels, fraction)) return true;
+        loadMissingNeighbor();
+        return false;
+    }
+
+    private boolean loadMissingNeighbor() {
+        int missing = scroll.missingChapter();
+        if (missing < 0) return false;
+        load(missing, 0, -1, 1);
+        return true;
+    }
+
+    boolean reachedEnd() {
+        return !pendingRead && scroll.atBookEdge(1);
+    }
+
+    @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        // A layout request is still marked pending inside onLayout.
+        if (autoRead) post(listener::onAutoReadReady);
+    }
 
     void hideIncompleteProgress() {
         percentage.setVisibility(GONE);
@@ -247,6 +304,7 @@ public final class ReadingView extends FrameLayout {
         heading.setTextColor(muted);
         back.setTextColor(muted);
         pageCount.setTextColor(muted);
+        autoSpeed.setTextColor(muted);
         percentage.setTextColor(muted);
         clock.setTextColor(muted);
         battery.tint(muted);
@@ -403,7 +461,12 @@ public final class ReadingView extends FrameLayout {
         if (displayed < 0) return false;
         int step = direction < 0 ? -1 : 1;
         if (isScrolling()) {
-            if (scroll.canScrollVertically(step)) {
+            if (autoRead) {
+                int dy = Math.max(1, scroll.getHeight() - dp(20));
+                if (scroll.manualStep(step * dy)) return true;
+                if (step > 0) return loadMissingNeighbor();
+                if (scroll.atBookEdge(step)) return false;
+            } else if (scroll.canScrollVertically(step)) {
                 int dy = Math.max(1, scroll.getHeight() - dp(20));
                 scroll.smoothScrollBy(0, step * dy);
                 return true;
@@ -612,12 +675,13 @@ public final class ReadingView extends FrameLayout {
             float x = event.getX() - getPaddingLeft();
             float y = event.getY() - getPaddingTop();
             onBackButton = x >= side && x < side + dp(48) && y >= 0 && y < header.getHeight();
+            onAutoSpeed = autoRead && y >= footer.getTop() && y < footer.getBottom();
             touchCandidate = true;
             dragMoved = multiplePointers = stoppedFling = false;
             startX = event.getX();
             startY = event.getY();
         }
-        if (onBackButton) return super.dispatchTouchEvent(event);
+        if (onBackButton || onAutoSpeed) return super.dispatchTouchEvent(event);
         if (action == MotionEvent.ACTION_POINTER_DOWN) multiplePointers = true;
         float dx = event.getX() - startX, dy = event.getY() - startY;
         if (dx * dx + dy * dy > touchSlop * touchSlop) dragMoved = true;
@@ -637,7 +701,7 @@ public final class ReadingView extends FrameLayout {
             } else if (!isScrolling() && Math.abs(dx) > Math.max(dp(26), touchSlop * 2)
                     && Math.abs(dx) > Math.abs(dy) * 1.25f) {
                 turnPage(dx < 0 ? 1 : -1);
-            } else if (isScrolling() && Math.abs(dy) > Math.max(dp(26), touchSlop * 2)
+            } else if (isScrolling() && !autoRead && Math.abs(dy) > Math.max(dp(26), touchSlop * 2)
                     && Math.abs(dy) > Math.abs(dx) * 1.25f) {
                 int direction = dy < 0 ? 1 : -1;
                 if (!scroll.canScrollVertically(direction)) turnPage(direction);

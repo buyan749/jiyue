@@ -42,7 +42,8 @@ final class ScrollChapters extends ScrollView {
     private int margin;
     private Typeface font = Typeface.DEFAULT;
     private boolean closed, stoppedMotion;
-    private boolean userScroll;
+    private boolean userScroll, autoRead;
+    private float fraction;
     private boolean onlineWindowEnabled, localOnly;
     private final Runnable fill = this::fillNeighbors;
 
@@ -91,12 +92,13 @@ final class ScrollChapters extends ScrollView {
         pending.clear();
         unavailable.clear();
         current = restore = -1;
+        fraction = 0;
+        stack.setPadding(0, 0, 0, 0);
         onlineWindowEnabled = false;
         reportedChapter = -1;
         // Consume the zero-velocity fling now. Otherwise its first draw can restore the old
         // scroll Y after onLayout has already positioned the new chapter at the spoken line.
-        fling(0);
-        computeScroll();
+        stopMotion();
         stack.removeAllViews();
         scrollTo(0, 0);
     }
@@ -124,6 +126,108 @@ final class ScrollChapters extends ScrollView {
                 entry.getValue().cancel(true);
         }
         pending.clear();
+    }
+
+    void setAutoRead(boolean enabled) {
+        autoRead = enabled;
+        stopMotion();
+        resetFraction();
+        remember();
+        if (!enabled) stack.setPadding(0, 0, 0, 0);
+        requestLayout();
+    }
+
+    private void stopMotion() {
+        super.fling(0);
+        computeScroll();
+    }
+
+    @Override public void fling(int velocityY) {
+        if (!autoRead) super.fling(velocityY);
+    }
+
+    private void resetFraction() {
+        if (fraction == 0) return;
+        fraction = 0;
+        invalidate();
+    }
+
+    boolean ready() {
+        return current >= 0 && restore < 0 && !isLayoutRequested() && getHeight() > 0;
+    }
+
+    private TextView lastContiguous() {
+        TextView last = node(current);
+        if (last == null) return null;
+        int index = stack.indexOfChild(last);
+        while (++index < stack.getChildCount()) {
+            TextView next = (TextView) stack.getChildAt(index);
+            if ((Integer) next.getTag() != (Integer) last.getTag() + 1) break;
+            last = next;
+        }
+        return last;
+    }
+
+    String lastText() {
+        return lastContiguous().getText().toString();
+    }
+
+    private int autoLimit() {
+        TextView last = lastContiguous();
+        if (last == null) return 0;
+        int limit = Math.max(0, last.getBottom() - getHeight());
+        if (book.isOnline() && (Integer) last.getTag() < book.chapterCount() - 1) {
+            // While the next request is pending, keep the current chapter at the top.
+            limit = Math.max(limit, node(current).getTop());
+        }
+        // Short online chapters can fill the whole prefetch window without filling the screen.
+        // Allow the next chapter to reach the top, then wait for the window to move forward.
+        if (book.isOnline() && (Integer) last.getTag() == current + 2
+                && current + 2 < book.chapterCount() - 1) {
+            limit = Math.max(limit, node(current + 1).getTop());
+        }
+        return limit;
+    }
+
+    private void updateExtraSpace() {
+        TextView last = lastContiguous();
+        int padding = last != null && autoLimit() > Math.max(0, last.getBottom() - getHeight())
+                ? getHeight() : 0;
+        if (stack.getPaddingBottom() != padding) stack.setPadding(0, 0, 0, padding);
+    }
+
+    boolean advance(int pixels, float remainder) {
+        int limit = autoLimit();
+        int target = Math.max(getScrollY(), Math.min(limit, getScrollY() + pixels));
+        scrollTo(0, target);
+        fraction = getScrollY() < limit ? remainder : 0;
+        invalidate();
+        return getScrollY() < limit || autoLimit() > getScrollY();
+    }
+
+    boolean manualStep(int pixels) {
+        resetFraction();
+        int before = getScrollY();
+        scrollTo(0, Math.min(autoLimit(), before + pixels));
+        return before != getScrollY();
+    }
+
+    int missingChapter() {
+        TextView last = lastContiguous();
+        if (last == null || getScrollY() < autoLimit()) return -1;
+        int next = (Integer) last.getTag() + 1;
+        return unavailable.contains(next) ? next : -1;
+    }
+
+    @Override protected void onOverScrolled(int x, int y, boolean clampedX, boolean clampedY) {
+        if (autoRead) {
+            int limit = autoLimit();
+            if (y > limit) {
+                y = limit;
+                clampedY = true;
+            }
+        }
+        super.onOverScrolled(x, y, clampedX, clampedY);
     }
 
     private void fillNeighbors() {
@@ -175,7 +279,7 @@ final class ScrollChapters extends ScrollView {
                     if (token != generation || closed) return;
                     pending.remove(chapter);
                     unavailable.add(chapter);
-                    if (restore >= 0) requestLayout();
+                    if (restore >= 0 || autoRead) requestLayout();
                 });
             }
         }));
@@ -228,20 +332,24 @@ final class ScrollChapters extends ScrollView {
         if (body == null || body.getLayout() == null) return false;
         if (state.matchesSentence(body.getText())) {
             int y = vertical(body, state.sentenceStart()) - Math.round(getHeight() * .14f);
-            if (y > getScrollY()) smoothScrollTo(0, y);
+            if (y > getScrollY()) {
+                if (autoRead) scrollTo(0, Math.min(y, autoLimit()));
+                else smoothScrollTo(0, y);
+            }
         }
         return true;
     }
 
     @Override protected void dispatchDraw(Canvas canvas) {
+        canvas.save();
+        canvas.translate(0, -fraction);
         super.dispatchDraw(canvas);
         int chapter = highlight.chapter();
-        if (chapter < 0) return;
-        TextView body = node(chapter);
-        if (body == null || body.getLayout() == null) return;
-        canvas.save();
-        canvas.translate(body.getLeft() + body.getTotalPaddingLeft(), body.getTop() + body.getTotalPaddingTop());
-        highlight.draw(canvas, chapter, body.getLayout());
+        TextView body = chapter < 0 ? null : node(chapter);
+        if (body != null && body.getLayout() != null) {
+            canvas.translate(body.getLeft() + body.getTotalPaddingLeft(), body.getTop() + body.getTotalPaddingTop());
+            highlight.draw(canvas, chapter, body.getLayout());
+        }
         canvas.restore();
     }
 
@@ -261,15 +369,13 @@ final class ScrollChapters extends ScrollView {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        if (current >= 0 && restore < 0) {
-            restore = current;
-            bias = 0;
-        }
+        if (current >= 0 && restore < 0) remember();
         super.onSizeChanged(w, h, oldW, oldH);
     }
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
+        if (autoRead) updateExtraSpace();
         if (!book.isOnline() && current >= 0) {
             removeCallbacks(fill);
             post(fill);
@@ -335,8 +441,10 @@ final class ScrollChapters extends ScrollView {
             anchor = lines.getLineStart(line);
             current = chapter;
             if (!book.isOnline()) {
-                unavailable.remove(current + 1);
-                unavailable.remove(current + 2);
+                if (!autoRead) {
+                    unavailable.remove(current + 1);
+                    unavailable.remove(current + 2);
+                }
                 removeCallbacks(fill);
                 post(fill);
             }
@@ -357,13 +465,21 @@ final class ScrollChapters extends ScrollView {
     boolean caughtFling() { return stoppedMotion; }
 
     boolean atBookEdge(int step) {
+        if (autoRead && step > 0) {
+            TextView end = lastContiguous();
+            return end != null && (Integer) end.getTag() == book.chapterCount() - 1
+                    && end.getBottom() <= getScrollY() + getHeight();
+        }
         if (stack.getChildCount() == 0 || canScrollVertically(step)) return false;
         View end = stack.getChildAt(step < 0 ? 0 : stack.getChildCount() - 1);
         return ((Integer) end.getTag()) == (step < 0 ? 0 : book.chapterCount() - 1);
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) stoppedMotion = false;
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            stoppedMotion = false;
+            if (autoRead) resetFraction();
+        }
         if (event.getActionMasked() == MotionEvent.ACTION_MOVE) userScroll = true;
         return super.dispatchTouchEvent(event);
     }

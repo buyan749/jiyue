@@ -21,15 +21,15 @@ import java.util.function.IntConsumer;
 
 final class SettingsPanel extends ScrollView {
     private final ReadingSettings state;
-    private final Runnable refresh, close;
+    private final Runnable refresh, autoRead;
     private final LinearLayout content;
     private int swatchScroll;
 
-    SettingsPanel(Activity activity, ReadingSettings state, Runnable refresh, Runnable close) {
+    SettingsPanel(Activity activity, ReadingSettings state, Runnable refresh, Runnable autoRead) {
         super(activity);
         this.state = state;
         this.refresh = refresh;
-        this.close = close;
+        this.autoRead = autoRead;
         setVerticalScrollBarEnabled(false);
         setFillViewport(false);
         setClickable(true);
@@ -120,15 +120,10 @@ final class SettingsPanel extends ScrollView {
 
         themeRow();
         LinearLayout actions = row(48);
-        smallAction(actions, state.autoRead() ? "退出自动阅读" : "自动阅读", () -> {
-            state.toggleAutoRead();
-            changed(true);
-            close.run();
-        });
+        smallAction(actions, "自动阅读", autoRead);
         smallAction(actions, "翻页方式", () -> navigate("flip"));
         smallAction(actions, "显示设置", () -> navigate("display"));
         smallAction(actions, "更多设置", () -> navigate("more"));
-        if (state.autoRead()) speedRow();
     }
 
     private void smallAction(LinearLayout row, String name, Runnable action) {
@@ -229,16 +224,42 @@ final class SettingsPanel extends ScrollView {
             changed(true);
         });
         switchRow("音量键翻页", "", state.volume, () -> { state.volume = !state.volume; changed(true); });
-        speedRow();
     }
 
-    private void speedRow() {
-        Ui.gap(content, 6);
-        content.addView(label("自动阅读速度", 13, state.panelText()));
-        content.addView(range("自动阅读速度", "慢", "快", 6, state.speed, val -> {
-            state.speed = val;
-            changed(false);
-        }));
+    void showAutoSpeed(Runnable exit) {
+        content.setPadding(dp(16), dp(10), dp(16), dp(12));
+        TextView title = label("自动阅读", 17, state.panelText());
+        title.setGravity(Gravity.CENTER);
+        Ui.bold(title);
+        content.addView(title, Ui.MATCH, Ui.WRAP);
+        LinearLayout readingSpeed = row(40);
+        readingSpeed.addView(label("阅读速度", 14, state.panelText()), weighted(Ui.WRAP));
+        TextView value = label(Integer.toString(state.speed), 16, state.panelText());
+        readingSpeed.addView(value, Ui.WRAP, Ui.WRAP);
+        LinearLayout control = row(48);
+        control.addView(label("慢", 12, muted()));
+        SeekBar speed = slider("自动阅读速度", 100, state.speed, ignored -> {});
+        speed.setMin(1);
+        speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private boolean tracking;
+
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean user) {
+                value.setText(Integer.toString(progress));
+                if (user && !tracking) state.saveAutoSpeed(progress);
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) { tracking = true; }
+
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                tracking = false;
+                state.saveAutoSpeed(bar.getProgress());
+            }
+        });
+        control.addView(speed, weighted(48));
+        control.addView(label("快", 12, muted()));
+        Button done = button("退出自动阅读", 14, fill(), state.panelText(), exit);
+        done.setMinimumHeight(dp(40));
+        content.addView(done, Ui.MATCH, Ui.WRAP);
     }
 
     private void segmented(String name, String[] labels, int selection, int disabled, IntConsumer action) {
