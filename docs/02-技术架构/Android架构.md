@@ -2,17 +2,19 @@
 
 [文档首页](../README.md) · [产品设计](../01-产品设计/第一版设计.md) · [书库与阅读接口](书库与阅读接口.md) · [书源接口](书源接口.md) · [离线听书实现方案](../03-听书专项/离线听书实现方案.md)
 
+首页、阅读页与预读流程核对 · 2026-12-31 · 代码基线 `6e77d4c`
+
 极阅 0.5.0（版本码 15）只有一个 Android 模块 `:app`，应用 ID 为 `com.jiyue.reader`。界面采用 Java 和 Android View，内置听书引擎使用 C11。最低支持 Android 8.0（API 26），编译和目标 SDK 均为 34。[模块配置](../../app/build.gradle) · [Manifest](../../app/src/main/AndroidManifest.xml)
 
 ## 入口与任务生命周期
 
-[MainActivity](../../app/src/main/java/com/jiyue/reader/MainActivity.java) 是唯一的 Activity，使用 `singleTop`。它切换书架、加载页与正文，管理菜单、目录、设置和听书面板。播放由独立的应用内前台服务 `ReadAloudService` 负责。应用关闭了系统自动备份。
+[MainActivity](../../app/src/main/java/com/jiyue/reader/MainActivity.java) 是唯一的 Activity，使用 `singleTop`。它切换首页、加载页与正文，管理菜单、目录、设置、自动阅读调速窗口和听书面板。播放由独立的应用内前台服务 `ReadAloudService` 负责。应用关闭了系统自动备份。
 
 | 场景 | 恢复行为 |
 | --- | --- |
 | 从桌面启动 | 按 `Library.active()` 打开上次仍在阅读的书，没有活动书籍则显示书架。主动返回书架会清空活动书籍标记，保留每本书的进度。 |
 | 从听书通知打开 | 读取 `EXTRA_OPEN_LISTEN_BOOK` 指向的书并显示听书面板。若正在打开另一本书，先记录通知目标，待当前任务完成再处理。已在栈顶的 Activity 通过 `onNewIntent` 接收。 |
-| 旋转屏幕等配置变化 | `Retained` 交接打开书籍的任务、搜索对象和书源导入任务，保存的界面状态用于恢复阅读浮层和设置页。 |
+| 旋转屏幕等配置变化 | `Retained` 交接首页会话、打开书籍的任务、书架搜索对象和书源导入任务，保存的界面状态用于恢复阅读浮层和设置页。 |
 | 进程结束再启动 | 从本地索引和偏好恢复书籍与位置。未完成的搜索、导入及范围下载不会自行恢复，重新下载时可复用已持久保存的章节。 |
 
 冷启动还会在工作线程运行 [LegacyStorageCleanup](../../app/src/main/java/com/jiyue/reader/LegacyStorageCleanup.java)，释放旧版公共书库记录的文档授权，并清理对应的偏好记录。
@@ -21,6 +23,7 @@
 
 | 组件 | 生命周期与职责 |
 | --- | --- |
+| [HomeView](../../app/src/main/java/com/jiyue/reader/HomeView.java) | 管理书架与发现切换及分类浮层。`Session` 保存当前页和榜单位置，`DiscoverRepository` 在进程内按查询复用数据。详见[发现与榜单](../项目现状/17-发现与榜单.md)。 |
 | [BookOpeningController](../../app/src/main/java/com/jiyue/reader/BookOpeningController.java) | 随 Activity 创建。管理加载页、首段预览、失败重试和初次选源。销毁前关闭预览，保留最后一次可见偏移。 |
 | [PendingBook](../../app/src/main/java/com/jiyue/reader/PendingBook.java) | 每次开书创建一个任务。使用应用上下文读取文件或在线章节，向主线程提交预览和结果。旋转时解除旧监听，由新页面接手。主动返回时中断任务并丢弃迟到的回调。 |
 | [SourceFileJob](../../app/src/main/java/com/jiyue/reader/SourceFileJob.java) | 书源文件导入可跨配置变化继续。页面暂停时解除监听，恢复后交付结果一次。 |
@@ -55,7 +58,7 @@ TXT 以流式方式解码，支持 UTF-8、GB18030 和带 BOM 的 UTF-16。EPUB 
 | `SharedPreferences("library")` | 书架顺序、书名、格式、置顶、分组、视图模式、活动书籍、阅读位置与独立听书书签 | `Library` |
 | `SharedPreferences("read-aloud")` | 全局音色、朗读语速和系统语音选择 | `ReadAloudPreferences` |
 | `SharedPreferences("imported_documents")` | URI 对应的文件版本信息与书籍 ID | `ImportDocument` |
-| `SharedPreferences("appearance")` | 字号、字形、行距、边距、纸色、翻页及系统栏偏好 | `ReadingSettings` |
+| `SharedPreferences("appearance")` | 字号、字形、行距、边距、纸色、翻页及系统栏偏好。`lineHeightStep` 和旧键 `lineStep` 的单位及迁移见[字体与间距](../项目现状/11-阅读设置与交互.md#字体与间距) | `ReadingSettings` |
 | `SharedPreferences("novel-sources")` | 导入的规则、镜像地址、启停状态、内置源删除标记 | `SourceCatalog` |
 
 `Library.opened` 记录当前阅读的书，并更新已在架书籍的最近阅读顺序。本地导入会自动入架。在线书的阅读菜单和全屏播放器共用 `MainActivity.addOrVisitShelf`。首次点「加书架」保留阅读和听书位置，随后「去书架」可返回包含该书的分组或「全部」。下载只改变本地文件和格式标记。[按钮状态与书架记录](书库与阅读接口.md#在线缓存与手动下载)
@@ -64,7 +67,9 @@ TXT 以流式方式解码，支持 UTF-8、GB18030 和带 BOM 的 UTF-16。EPUB 
 
 ## 书源、搜索与在线阅读
 
-[SourceCatalog](../../app/src/main/java/com/jiyue/reader/SourceCatalog.java) 合并[随包规则](../../app/src/main/assets/novel-sources.json)与用户导入、镜像、启停和删除记录。初始配置为 103 条，81 条启用、22 条停用。[SourceManager](../../app/src/main/java/com/jiyue/reader/SourceManager.java) 支持试搜、编辑、启停、删除、从文件或 HTTPS 链接导入配置，以及按规则模板添加网站。来源与许可见[随包说明](../../app/src/main/assets/licenses/NOTICE.txt)。
+[SourceCatalog](../../app/src/main/java/com/jiyue/reader/SourceCatalog.java) 加载 206 条默认启用的[随包规则](../../app/src/main/assets/novel-sources.json)，按稳定标识合并已导入的规则，再应用用户保存的镜像地址、启停和删除记录。旧版女频书源包的处理见[内置源和镜像地址](书源接口.md#内置源和镜像地址)。
+
+[SourceManager](../../app/src/main/java/com/jiyue/reader/SourceManager.java) 支持试搜、编辑、启停、删除、从文件或 HTTPS 链接导入配置，以及按规则模板添加网站。来源与许可见[随包说明](../../app/src/main/assets/licenses/NOTICE.txt)。
 
 ### 从查询到选定版本
 
@@ -77,7 +82,7 @@ TXT 以流式方式解码，支持 UTF-8、GB18030 和带 BOM 的 UTF-16。EPUB 
 
 `PendingBook` 实现 `NovelDownloader.Opening`。确认目录顺序和目标章后，`firstPage` 可先展示已取得的正文。整章就绪后进入正式阅读页，`Library.opened(book, false)` 记录当前书籍，保留原有的在架状态。若章节链接一致，继续使用先读期间的偏移。预览阶段不能听书，完整正文若写缓存失败仍可留在内存阅读。
 
-分页和滚屏都可在阅读页可见时预取目标章之后的两章。自动缓存由系统管理。手动下载优先复用已有文件并将完整缓存转入持久目录，缺章才向来源请求。范围下载使用进程内两条工作线程，离开阅读页后可以继续。整本下载完成后菜单显示「已下载」，已在架书籍的格式显示「离线」，JY03 仍保存在线目录及来源信息。具体回调、进度和失败处理见[书源接口](书源接口.md)。
+分页和滚屏共用 `ScrollChapters` 的预读请求，阅读页可见时最多预取当前章之后的两章。分页预读命中本地文件时只查可用性，滚屏或跳章需要显示该章时由正文线程读取。详见[下载与缓存](../项目现状/08-下载与缓存.md#预读与正文接管)。自动缓存由系统管理。手动下载优先复用已有文件并将完整缓存转入持久目录，缺章才向来源请求。范围下载使用进程内两条工作线程，离开阅读页后可以继续。整本下载完成后菜单显示「已下载」，已在架书籍的格式显示「离线」，JY03 仍保存在线目录及来源信息。具体回调、进度和失败处理见[书源接口](书源接口.md)。
 
 ### 失败与换源
 
@@ -89,15 +94,21 @@ TXT 以流式方式解码，支持 UTF-8、GB18030 和带 BOM 的 UTF-16。EPUB 
 
 ## 阅读页和位置坐标
 
-[ReaderText.style](../../app/src/main/java/com/jiyue/reader/ReaderText.java) 为分页和滚屏添加标题样式、段首缩进与段间距。样式只改变布局，朗读与续读仍使用原文偏移。`ReaderHighlight` 绘制时扣除段间距。
+[ReaderText](../../app/src/main/java/com/jiyue/reader/ReaderText.java) 为分页和滚屏保留同一份章节原文，按各自的可用栏宽生成显示文本。章首识别和补齐只作用于显示文本。`justify` 先测量自然换行，再用影响测量和绘制的 Span 调整字距。分页、滚屏和听书高亮通过 `layoutOffset`、`sourceOffset` 换算显示位置与原文位置。[排版规则](../项目现状/10-阅读器与排版.md#章标题与正文排版) · [偏移换算](书库与阅读接口.md#分页滚动与预读)
 
 `Book` 的 JY02 索引记录每节标题和字符长度。JY03 索引记录在线目录标题及源内相对链接，进度按目录章序换算。读取 JY01 索引时仍会补算长度并尝试原子替换。`ReaderPages` 依照屏幕可用宽高，用 Android 的 `StaticLayout` 分行并按整行分页。`ScrollChapters` 在滚屏时维护相邻章节，短小的本地分节可连续补齐。两种方式共享章序号和 UTF-16 字符偏移，旋转屏幕、调整字号或切换翻页方式后能按原文定位。[索引与进度换算](../../app/src/main/java/com/jiyue/reader/Book.java) · [在线缓存](../../app/src/main/java/com/jiyue/reader/OnlineBookStore.java) · [分页](../../app/src/main/java/com/jiyue/reader/ReaderPages.java) · [滚屏](../../app/src/main/java/com/jiyue/reader/ScrollChapters.java)
 
-`ReadingView` 处理阅读手势与逐节载入。`ReadingMenu.Callbacks` 将翻章、拖动进度、切换夜间模式和返回书架交给 Activity。`ChapterDirectory` 定位当前节，`SettingsPanel` 将字号、边距和纸色等变化应用到正文预览。正文与浮层分别处理系统栏和刘海安全边距。自动阅读定时器仅在应用处于前台且正文可见时推进，速度偏好跨会话保存。[阅读控件](../../app/src/main/java/com/jiyue/reader/ReadingView.java) · [阅读菜单](../../app/src/main/java/com/jiyue/reader/ReadingMenu.java) · [外观偏好](../../app/src/main/java/com/jiyue/reader/ReadingSettings.java)
+`ReadingView` 处理阅读手势与逐节载入。`ReadingMenu.Callbacks` 将翻章、拖动进度、切换夜间模式和返回书架交给 Activity。`ChapterDirectory` 定位当前节，`SettingsPanel` 将字号、边距和纸色等变化应用到正文预览。正文与浮层分别处理系统栏和刘海安全边距。[阅读控件](../../app/src/main/java/com/jiyue/reader/ReadingView.java) · [阅读菜单](../../app/src/main/java/com/jiyue/reader/ReadingMenu.java) · [外观偏好](../../app/src/main/java/com/jiyue/reader/ReadingSettings.java)
+
+### 自动阅读
+
+`MainActivity.openAutoRead` 创建 [AutoReadController](../../app/src/main/java/com/jiyue/reader/AutoReadController.java)。`ReadingSettings.apply(reader, true)` 暂时切换为单栏滚屏，`scheduleAutoRead` 按正文可见性、触摸、布局和听书状态启停 `Choreographer` 帧回调。控制器按屏高、速度和帧间隔计算位移，正文由 `ReadingView.advanceAutoRead` 推进。
+
+菜单和调速窗口只暂停推进。手动退出、读完、遇到已确认的缺章或进入 `onPause` 时，`stopAutoRead` 移除帧回调、恢复原阅读方式并保存位置。配置变化后调速窗口按正文恢复。详见[交互与速度偏好](../项目现状/11-阅读设置与交互.md#自动阅读)和[书末位置](../项目现状/10-阅读器与排版.md#自动阅读与书末位置)。
 
 ### 正文朗读高亮
 
-`ReadAloudSession` 发布当前章原文、片段起点和朗读文本。`MainActivity` 收到状态后调用 `ReadingView.setReadAloudState`。播放和暂停时，阅读器先核对书籍 ID，再由 [ReaderHighlight](../../app/src/main/java/com/jiyue/reader/ReaderHighlight.java) 按章序和原文位置校验片段，复用分页或滚屏已有的排版逐行绘制。准备、出错或结束时清除色块。调整字号、切换双栏或改变窗口大小后，按新布局重新计算坐标。
+`ReadAloudSession` 发布当前章原文、片段起点和朗读文本。`MainActivity` 收到状态后调用 `ReadingView.setReadAloudState`。播放和暂停时，阅读器先核对书籍 ID，再由 [ReaderHighlight](../../app/src/main/java/com/jiyue/reader/ReaderHighlight.java) 按章序和原文位置校验片段。句首换算到显示文本后，复用当前布局的选区逐行绘制，用 `ReaderText.glyphBottom` 排除行间、段间和标题下方留白。准备、出错或结束时清除色块。调整字号、切换双栏或改变窗口大小后，按新布局重新计算坐标。
 
 只有当 Activity 在前台显示正文、上一片段的起点仍可见且新旧片段相邻时，阅读器才会跟随播放位置移动。`ReadAloudState.continuesAfter` 同时处理章内相邻和跨章衔接。手动翻页、拖动滚屏、跳章或离开正文都会中断这次跟随。滚屏重新定位时，`ScrollChapters` 先处理旧的惯性滚动，避免首帧把目标行带回原处。[坐标约定](书库与阅读接口.md#听书位置与阅读位置)
 
@@ -133,7 +144,8 @@ TXT 以流式方式解码，支持 UTF-8、GB18030 和带 BOM 的 UTF-16。EPUB 
 | 需要回归的行为 | 代表性测试 |
 | --- | --- |
 | 开书任务交接、取消和延迟交付 | [RetainedJobsTest](../../app/src/test/java/com/jiyue/reader/RetainedJobsTest.java) |
-| 正文高亮范围、双栏跟页、跨章与滚屏首帧 | [ReaderHighlightTest](../../app/src/test/java/com/jiyue/reader/ReaderHighlightTest.java) · [ReaderFlowTest](../../app/src/test/java/com/jiyue/reader/ReaderFlowTest.java) · [ScrollPositionTest](../../app/src/test/java/com/jiyue/reader/ScrollPositionTest.java) |
+| 章首去重、正文排版、高亮范围、双栏跟页、跨章与滚屏首帧 | [ReaderTextTest](../../app/src/test/java/com/jiyue/reader/ReaderTextTest.java) · [ReaderHighlightTest](../../app/src/test/java/com/jiyue/reader/ReaderHighlightTest.java) · [ReaderFlowTest](../../app/src/test/java/com/jiyue/reader/ReaderFlowTest.java) · [ScrollPositionTest](../../app/src/test/java/com/jiyue/reader/ScrollPositionTest.java) |
+| 自动阅读速度、暂停、跨章和书末恢复 | [AutoReadControllerTest](../../app/src/test/java/com/jiyue/reader/AutoReadControllerTest.java) · [OnlineBookFlowTest](../../app/src/test/java/com/jiyue/reader/OnlineBookFlowTest.java) · [跨章验证记录](../代办/自动阅读跨章问题.md#验证范围) |
 | 导入缓存、书架操作与续读 | [BookImportCacheTest](../../app/src/test/java/com/jiyue/reader/BookImportCacheTest.java) · [LibraryShelfTest](../../app/src/test/java/com/jiyue/reader/LibraryShelfTest.java) · [ReaderFlowTest](../../app/src/test/java/com/jiyue/reader/ReaderFlowTest.java) |
 | 搜索排序、逐源状态和版本选择 | [NovelSearchTest](../../app/src/test/java/com/jiyue/reader/NovelSearchTest.java) · [ShelfOnlineTest](../../app/src/test/java/com/jiyue/reader/ShelfOnlineTest.java) |
 | 在线阅读、最新章补全与两种换源操作 | [OnlineBookFlowTest](../../app/src/test/java/com/jiyue/reader/OnlineBookFlowTest.java) · [NovelDownloaderTest](../../app/src/test/java/com/jiyue/reader/NovelDownloaderTest.java) · [OnlineSourceSwitchTest](../../app/src/test/java/com/jiyue/reader/OnlineSourceSwitchTest.java) |
