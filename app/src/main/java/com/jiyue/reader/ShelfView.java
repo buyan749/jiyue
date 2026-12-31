@@ -76,6 +76,7 @@ final class ShelfView extends LinearLayout {
     private String query = "";
     private String submitted = "";
     private String group;
+    private Runnable discover;
 
     ShelfView(Context c, Library library, ReadingSettings appearance, Runnable pick, Consumer<String> open,
               OnlineActions actions) {
@@ -170,7 +171,13 @@ final class ShelfView extends LinearLayout {
         TextView title = label("书架", 16, ink());
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         header.addView(title, Ui.WRAP, Ui.WRAP);
-        Ui.gap(header, 12);
+        if (discover != null) {
+            TextView tab = textAction("发现", discover);
+            tab.setTextSize(16);
+            tab.setTextColor(muted());
+            header.addView(tab, Ui.WRAP, Ui.WRAP);
+        }
+        Ui.gap(header, 6);
 
         LinearLayout chip = Ui.row(getContext());
         chip.setBackground(Ui.surface(getContext(), appearance.panelInk(16), 18));
@@ -339,6 +346,15 @@ final class ShelfView extends LinearLayout {
         showHeader();
         filterBooks();
         return true;
+    }
+
+    void setDiscover(Runnable action) {
+        discover = action;
+        showHeader();
+    }
+
+    boolean canChangePage(float y) {
+        return !searching && popup == null && y >= groupStrip.getBottom();
     }
 
     private void buildCollection() {

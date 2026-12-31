@@ -53,6 +53,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -85,11 +86,13 @@ public class OnlineBookFlowTest {
     private final CountDownLatch allowCover = new CountDownLatch(1);
     private final CountDownLatch allowIntro = new CountDownLatch(1);
     private final CountDownLatch allowChapterContinuation = new CountDownLatch(1);
+    private final CountDownLatch fourthChapterRequested = new CountDownLatch(1);
     private final CountDownLatch allowDirectoryContinuation = new CountDownLatch(1);
     private ExecutorService parallelSite;
     private byte[] coverPng;
     private boolean eightChapterFixture;
-    private boolean holdFinalChapter, holdFourthChapter;
+    private boolean shortChapterFixture, longThirdChapter;
+    private boolean holdFinalChapter, holdFourthChapter, holdSecondChapter;
     private boolean alternateSourceFixture;
     private boolean unavailableChapter503;
     private boolean firstChapterFailureFixture;
@@ -478,15 +481,481 @@ public class OnlineBookFlowTest {
     }
 
     private Book prepareListeningBook(android.content.Context context) throws Exception {
+        return prepareListeningBook(context, "test-listen");
+    }
+
+    private Book prepareListeningBook(android.content.Context context, String sourceId) throws Exception {
         startSite();
         String site = "https://127.0.0.1:" + server.getLocalPort() + "/";
         NovelSearch.Source original = NovelSearch.loadSources(context).stream()
                 .filter(source -> source.id.equals("so-10")).findFirst().get();
-        NovelSearch.Source source = new NovelSearch.Source(original.rule, "test-listen", site, true);
+        NovelSearch.Source source = new NovelSearch.Source(original.rule, sourceId, site, true);
         NovelSearch.Hit hit = new NovelSearch.Hit(source, "海上来信", "林舟", site + "book/7/", "");
         String id = NovelDownloader.stableBookId(hit);
         NovelDownloader.prepareOnlineAt(context, hit, id);
         return Book.load(context, id);
+    }
+
+    private Book openShortReader(ReadingSettings.Flip flip) throws Exception {
+        return openShortReader(flip, "test-listen");
+    }
+
+    private Book openShortReader(ReadingSettings.Flip flip, String sourceId) throws Exception {
+        eightChapterFixture = shortChapterFixture = true;
+        Context app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit().putString("flip", flip.name()).apply();
+        Book book = prepareListeningBook(app, sourceId);
+        new Library(app).opened(book);
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+        awaitReader(() -> label("第一章 出港") != null && requestCount("GET /chapter/3") == 1);
+        return book;
+    }
+
+    private ReadingView startAutoRead(boolean manual) throws InterruptedException {
+        openReadingMenu();
+        click("设置");
+        // Keep Choreographer paused for tests that advance the target directly.
+        ReflectionHelpers.setField(activity, "touching", manual);
+        click("自动阅读");
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        if (manual) awaitReader(() -> reader.autoReadHeight() > 0);
+        return reader;
+    }
+
+    private Book openShortAutoReader(ReadingSettings.Flip flip) throws Exception {
+        Book book = openShortReader(flip);
+        startAutoRead(true);
+        return book;
+    }
+
+    private void awaitReader(BooleanSupplier condition) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
+        do {
+            shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS);
+            if (serverError != null) throw new AssertionError("测试站点未完成请求", serverError);
+            if (condition.getAsBoolean()) return;
+            Thread.yield();
+        } while (System.nanoTime() < deadline);
+        fail("等待读取界面超时，已收到的请求为 " + requests);
+    }
+
+    private AutoReadController.Target autoTarget() {
+        AutoReadController auto = ReflectionHelpers.getField(activity, "autoRead");
+        assertNotNull(auto);
+        return ReflectionHelpers.getField(auto, "target");
+    }
+
+    private void finishShortBook(ReadingView reader, ScrollChapters scroll) throws InterruptedException {
+        AutoReadController.Target target = autoTarget();
+        for (int chapter = 2; chapter < 7; chapter++) {
+            int loaded = chapter;
+            awaitReader(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(loaded) != null);
+            target.advance(scroll.getHeight(), 0);
+            assertEquals(chapter - 1, reader.navigationChapter());
+        }
+        int y = scroll.getScrollY();
+        awaitReader(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(7) != null);
+        assertEquals(y, scroll.getScrollY());
+        assertTrue(reader.findViewWithTag(7).getBottom() < scroll.getHeight());
+        assertFalse(target.advance(1, 0));
+        awaitReader(() -> scroll.ready() && reader.autoReadHeight() == 0);
+        assertEquals(y, scroll.getScrollY());
+        assertEquals(5, reader.visiblePosition().chapter);
+        assertNotNull(label("100.0%"));
+    }
+
+    // Keep all eight short chapters and their headings inside one viewport.
+    @Config(qualifiers = "w412dp-h1100dp-mdpi")
+    @Test public void shortOnlineCompletionSurvivesShelfAndReopening() throws Exception {
+        Book book = openShortAutoReader(ReadingSettings.Flip.SCROLL);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        finishShortBook(reader, (ScrollChapters) view(ScrollChapters.class::isInstance));
+        assertEndSurvivesReopening(book);
+    }
+
+    @Test public void frameDrivenAutoReadFinishesAndReopensAtEnd() throws Exception {
+        Book book = openShortReader(ReadingSettings.Flip.SCROLL);
+        startAutoRead(false);
+        awaitReader(() -> ReflectionHelpers.getField(activity, "autoRead") == null
+                && label("100.0%") != null);
+        assertEndSurvivesReopening(book);
+    }
+
+    private void assertEndSurvivesReopening(Book book) throws Exception {
+        Library library = new Library(activity);
+        int end = book.readLocalText(7).length();
+        shadowOf(Looper.getMainLooper()).idleFor(350, TimeUnit.MILLISECONDS);
+        assertEquals(7, library.chapter(book.id));
+        assertEquals(end, library.offset(book.id));
+        activity.onBackPressed();
+        idle();
+        assertEquals("已读 100.0%", library.progressLabel(book.id));
+        assertEquals(7, library.chapter(book.id));
+        assertEquals(end, library.offset(book.id));
+        chooseFirst((ListView) view(ListView.class::isInstance));
+        awaitReader(() -> label("第八章 出港") != null && readerContains("第八章正文") && label("100.0%") != null);
+        ReadingView reopened = (ReadingView) view(ReadingView.class::isInstance);
+        awaitReader(() -> reopened.visiblePosition() != null);
+        reopened.flushPosition();
+        assertEquals(7, library.chapter(book.id));
+        assertEquals(end, library.offset(book.id));
+        for (int i = 1; i <= 8; i++) assertEquals(1, requestCount("GET /chapter/" + i));
+    }
+
+    @Config(qualifiers = "w412dp-h1100dp-mdpi")
+    @Test public void shortOnlineCompletionReleasesSavedEndWhenReadingBack() throws Exception {
+        Book book = openShortAutoReader(ReadingSettings.Flip.SCROLL);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        ScrollChapters scroll = (ScrollChapters) view(ScrollChapters.class::isInstance);
+        finishShortBook(reader, scroll);
+        scroll.scrollTo(0, 0);
+        awaitReader(() -> scroll.ready() && scroll.getChildAt(0).getPaddingBottom() == 0);
+        assertEquals(0, reader.visiblePosition().chapter);
+        assertNull(label("100.0%"));
+        activity.onBackPressed();
+        idle();
+        Library library = new Library(activity);
+        assertEquals(0, library.chapter(book.id));
+        assertEquals(0, library.offset(book.id));
+        assertEquals("已读 0.0%", library.progressLabel(book.id));
+    }
+
+    private ActionSheet awaitReadError() throws InterruptedException {
+        awaitReader(() -> ShadowDialog.getLatestDialog() instanceof ActionSheet
+                && ShadowDialog.getLatestDialog().isShowing()
+                && "重试当前书源".contentEquals(((ActionSheet) ShadowDialog.getLatestDialog())
+                .getButton(DialogInterface.BUTTON_NEUTRAL).getText()));
+        return (ActionSheet) ShadowDialog.getLatestDialog();
+    }
+
+    private void awaitPrefetchFailure(ReadingView reader, int chapter) throws InterruptedException {
+        ScrollChapters scroll = ReflectionHelpers.getField(reader, "scroll");
+        awaitReader(() -> scroll.boundaryFailure(chapter) != null);
+        assertEquals(1, requestCount("GET /chapter/" + (chapter + 1)));
+    }
+
+    private void drainPrefetch(ReadingView reader) throws Exception {
+        ScrollChapters scroll = ReflectionHelpers.getField(reader, "scroll");
+        ExecutorService loader = ReflectionHelpers.getField(scroll, "loader");
+        shadowOf(Looper.getMainLooper()).idleFor(32, TimeUnit.MILLISECONDS);
+        loader.submit(() -> {}).get(5, TimeUnit.SECONDS);
+        idle();
+    }
+
+    @Test public void coverPrefetchFailureSurvivesSourceRecoveryUntilExplicitRetry() throws Exception {
+        unavailableChapters.add(2);
+        openShortReader(ReadingSettings.Flip.COVER);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        awaitPrefetchFailure(reader, 1);
+        unavailableChapters.remove(2);
+        startAutoRead(true);
+        awaitReader(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(0) != null);
+        drainPrefetch(reader);
+        assertEquals(1, requestCount("GET /chapter/2"));
+        assertFalse(autoTarget().advance(reader.autoReadHeight(), 0));
+        ActionSheet error = awaitReadError();
+        assertEquals(0, reader.navigationChapter());
+        assertEquals(1, requestCount("GET /chapter/2"));
+        error.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        awaitReader(() -> reader.navigationChapter() == 1 && readerContains("第二章正文"));
+        assertEquals(2, requestCount("GET /chapter/2"));
+    }
+
+    private Book downloadAfterSecondChapterFailure(ReadingSettings.Flip flip, boolean hold) throws Exception {
+        unavailableChapters.add(2);
+        Book book = openShortReader(flip, "test-download-recovery-" + flip.name());
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        awaitPrefetchFailure(reader, 1);
+        drainPrefetch(reader);
+        unavailableChapters.remove(2);
+        holdSecondChapter = hold;
+        openReadingMenu();
+        click("下载");
+        ActionSheet sheet = (ActionSheet) ShadowDialog.getLatestDialog();
+        sheet.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        awaitReader(() -> requestCount("GET /chapter/2") == 2);
+        click("收起阅读菜单");
+        return book;
+    }
+
+    private boolean downloadFinished(Book book) {
+        BookRangeDownload.Snapshot state = BookRangeDownload.snapshot(book.id);
+        return state != null && !state.running && state.error == null
+                && state.finished == book.chapterCount() && state.total == book.chapterCount();
+    }
+
+    private void assertDownloadedWindow(Book book, ReadingView reader) throws Exception {
+        awaitReader(() -> downloadFinished(book)
+                && reader.autoReadHeight() > 0 && reader.findViewWithTag(2) != null);
+        for (int i = 0; i < 8; i++) assertTrue(Book.chapterFile(book.directory(), i).isFile());
+        assertTrue(readerContains("第二章正文"));
+        assertTrue(readerContains("第三章正文"));
+        assertEquals(0, reader.navigationChapter());
+        ScrollChapters scroll = (ScrollChapters) view(ScrollChapters.class::isInstance);
+        assertNull(scroll.boundaryFailure(1));
+        autoTarget().advance(scroll.getHeight(), 0);
+        assertEquals(1, reader.navigationChapter());
+        awaitReader(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(3) != null);
+        autoTarget().advance(scroll.getHeight(), 0);
+        assertEquals(2, reader.navigationChapter());
+        assertEquals(2, requestCount("GET /chapter/2"));
+        assertEquals(1, requestCount("GET /chapter/3"));
+    }
+
+    @Test public void downloadRepairsFailedCoverPrefetchBeforeStartingAutoRead() throws Exception {
+        Book book = downloadAfterSecondChapterFailure(ReadingSettings.Flip.COVER, false);
+        awaitReader(() -> downloadFinished(book));
+        assertTrue(book.readLocalText(1).contains("第二章正文"));
+        assertDownloadedWindow(book, startAutoRead(true));
+    }
+
+    @Test public void downloadFillsGapInActiveScrollWindowAfterThirdChapterWasDiscarded() throws Exception {
+        Book book = downloadAfterSecondChapterFailure(ReadingSettings.Flip.SCROLL, true);
+        ReadingView reader = startAutoRead(true);
+        assertNull(reader.findViewWithTag(2));
+        allowChapterContinuation.countDown();
+        assertDownloadedWindow(book, reader);
+    }
+
+    @Test public void coverPrefetchChecksCachedFileWithoutOpeningItsBody() throws Exception {
+        Book book = openShortReader(ReadingSettings.Flip.COVER);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        drainPrefetch(reader);
+        File third = new File(activity.getCacheDir(), "online-chapters/" + book.id + "/2.txt");
+        assertTrue(third.isFile());
+        assertTrue(third.setReadable(false, false));
+        try {
+            if (!third.canRead()) assertThrows(IOException.class, () -> book.readChapter(2));
+            assertNull(OnlineBookStore.prefetch(activity, book, 2));
+            reader.goToChapter(1);
+            awaitReader(() -> reader.navigationChapter() == 1 && readerContains("第二章正文"));
+            drainPrefetch(reader);
+            ScrollChapters scroll = ReflectionHelpers.getField(reader, "scroll");
+            assertNull(scroll.boundaryFailure(2));
+            assertFalse(readerContains("第三章正文"));
+        } finally {
+            assertTrue(third.setReadable(true, true));
+        }
+        reader.goToChapter(2);
+        awaitReader(() -> reader.navigationChapter() == 2 && readerContains("第三章正文"));
+        assertEquals(1, requestCount("GET /chapter/3"));
+    }
+
+    @Test public void foregroundTakesCachedPrefetchWhileNextRequestBlocksTheLoader() throws Exception {
+        openShortReader(ReadingSettings.Flip.COVER);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        drainPrefetch(reader);
+        ScrollChapters scroll = ReflectionHelpers.getField(reader, "scroll");
+        ExecutorService loader = ReflectionHelpers.getField(scroll, "loader");
+        scroll.startOnlineWindow(0, false);
+        // Keep the cache-hit callback queued and occupy the worker with the next request.
+        CountDownLatch busy = new CountDownLatch(1);
+        loader.submit(() -> {
+            busy.countDown();
+            return allowChapterContinuation.await(15, TimeUnit.SECONDS);
+        });
+        assertTrue(busy.await(5, TimeUnit.SECONDS));
+        reader.goToChapter(1);
+        awaitReader(() -> reader.navigationChapter() == 1 && readerContains("第二章正文"));
+        allowChapterContinuation.countDown();
+        assertEquals(1, requestCount("GET /chapter/2"));
+    }
+
+    @Test public void switchingToScrollTakesPendingCachedAndNetworkPrefetchesInOrder() throws Exception {
+        holdFourthChapter = true;
+        openShortReader(ReadingSettings.Flip.COVER);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        drainPrefetch(reader);
+        ScrollChapters scroll = ReflectionHelpers.getField(reader, "scroll");
+        ExecutorService loader = ReflectionHelpers.getField(scroll, "loader");
+        CountDownLatch startPrefetch = new CountDownLatch(1);
+        loader.submit(() -> startPrefetch.await(10, TimeUnit.SECONDS));
+        reader.goToChapter(1);
+        awaitReader(() -> reader.navigationChapter() == 1 && readerContains("第二章正文"));
+        scroll.startOnlineWindow(1, false);
+        startPrefetch.countDown();
+        // The third chapter's cache-hit callback is queued before the fourth request starts.
+        assertTrue(fourthChapterRequested.await(5, TimeUnit.SECONDS));
+        reader.applyStyle(Color.WHITE, Color.BLACK, android.graphics.Typeface.DEFAULT, 20, 16, 1.35f,
+                ReadingSettings.Flip.SCROLL, false);
+        scroll.startOnlineWindow(1, true);
+        awaitReader(() -> scroll.ready() && readerContains("第三章正文"));
+        assertNull(reader.findViewWithTag(3));
+        allowChapterContinuation.countDown();
+        awaitReader(() -> scroll.ready() && reader.findViewWithTag(3) != null);
+        assertTrue(readerContains("第三章正文"));
+        assertTrue(readerContains("第四章正文"));
+        assertEquals(1, requestCount("GET /chapter/3"));
+        assertEquals(1, requestCount("GET /chapter/4"));
+    }
+
+    private Book openAutoReadWithFourthChapterHeld() throws Exception {
+        holdFourthChapter = true;
+        Book book = openShortReader(ReadingSettings.Flip.COVER);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        drainPrefetch(reader);
+        reader.goToChapter(1);
+        awaitReader(() -> requestCount("GET /chapter/4") == 1);
+        startAutoRead(true);
+        awaitReader(() -> reader.autoReadHeight() > 0 && readerContains("第三章正文"));
+        assertNull(reader.findViewWithTag(3));
+        click("自动阅读");
+        click("退出自动阅读");
+        shadowOf(Looper.getMainLooper()).idleFor(128, TimeUnit.MILLISECONDS);
+        assertNull(view(ScrollChapters.class::isInstance));
+        assertEquals(1, reader.navigationChapter());
+        ScrollChapters scroll = ReflectionHelpers.getField(reader, "scroll");
+        Map<?, ?> pending = ReflectionHelpers.getField(scroll, "pending");
+        assertTrue(pending.containsKey(2));
+        return book;
+    }
+
+    private void releaseFourthChapterAndCheckRequests(Book book) {
+        allowChapterContinuation.countDown();
+        awaitReader(() -> OnlineBookStore.isChapterAvailable(activity, book, 3));
+        assertEquals(1, requestCount("GET /chapter/3"));
+        assertEquals(1, requestCount("GET /chapter/4"));
+    }
+
+    @Test public void menuAutoReadShowsCachedThirdChapterWhileFourthIsStillDownloading() throws Exception {
+        Book book = openAutoReadWithFourthChapterHeld();
+        ReadingView reader = startAutoRead(true);
+        awaitReader(() -> reader.autoReadHeight() > 0 && readerContains("第三章正文"));
+        assertNull(reader.findViewWithTag(3));
+        releaseFourthChapterAndCheckRequests(book);
+        awaitReader(() -> reader.autoReadHeight() > 0 && readerContains("第四章正文"));
+    }
+
+    @Test public void directoryTakesQueuedCachedChapterWhileFourthIsStillDownloading() throws Exception {
+        Book book = openAutoReadWithFourthChapterHeld();
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        openReadingMenu();
+        click("目录");
+        ListView directory = (ListView) view(ListView.class::isInstance);
+        directory.performItemClick(directory.getAdapter().getView(2, null, directory), 2,
+                directory.getItemIdAtPosition(2));
+        awaitReader(() -> reader.navigationChapter() == 2 && readerContains("第三章正文"));
+        releaseFourthChapterAndCheckRequests(book);
+    }
+
+    @Test public void retryingFourthChapterKeepsFifthFailureAfterReturningToCover() throws Exception {
+        longThirdChapter = true;
+        unavailableChapters.addAll(Arrays.asList(4, 5));
+        openShortReader(ReadingSettings.Flip.COVER);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        startAutoRead(true);
+        reader.goToChapter(2);
+        awaitReader(() -> reader.autoReadHeight() > 0 && readerContains("第三章正文"));
+        awaitPrefetchFailure(reader, 3);
+        awaitPrefetchFailure(reader, 4);
+        ScrollChapters scroll = (ScrollChapters) view(ScrollChapters.class::isInstance);
+        assertTrue(scroll.getChildAt(0).getHeight() > scroll.getHeight());
+        unavailableChapters.clear();
+        assertTrue(autoTarget().advance(scroll.getHeight(), 0));
+        assertEquals(2, reader.navigationChapter());
+        assertFalse(autoTarget().advance(scroll.getChildAt(0).getHeight(), 0));
+        ActionSheet error = awaitReadError();
+        awaitReader(() -> reader.visiblePosition() != null && reader.visiblePosition().offset > 0);
+        assertNull(view(ScrollChapters.class::isInstance));
+        assertEquals(2, reader.navigationChapter());
+        drainPrefetch(reader);
+        assertEquals(1, requestCount("GET /chapter/4"));
+        assertEquals(1, requestCount("GET /chapter/5"));
+        error.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        awaitReader(() -> reader.navigationChapter() == 3 && readerContains("第四章正文")
+                && requestCount("GET /chapter/6") == 1);
+        drainPrefetch(reader);
+        assertEquals(2, requestCount("GET /chapter/4"));
+        assertEquals(1, requestCount("GET /chapter/5"));
+        assertNull(scroll.boundaryFailure(3));
+        assertNotNull(scroll.boundaryFailure(4));
+    }
+
+    @Test public void frameDrivenAutoReadStopsAtFailedNeighborUntilRetry() throws Exception {
+        unavailableChapters.add(2);
+        openShortReader(ReadingSettings.Flip.SCROLL);
+        ReadingView reader = startAutoRead(false);
+        ActionSheet error = awaitReadError();
+        assertNull(ReflectionHelpers.getField(activity, "autoRead"));
+        assertEquals(0, reader.navigationChapter());
+        assertEquals(1, requestCount("GET /chapter/2"));
+        unavailableChapters.remove(2);
+        error.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        awaitReader(() -> reader.navigationChapter() == 1 && readerContains("第二章正文"));
+        assertEquals(2, requestCount("GET /chapter/2"));
+    }
+
+    @Test public void failedNextChapterWaitsForExplicitRetryBeforeOpening() throws Exception {
+        unavailableChapters.add(2);
+        openShortAutoReader(ReadingSettings.Flip.SCROLL);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        ScrollChapters scroll = (ScrollChapters) view(ScrollChapters.class::isInstance);
+        awaitPrefetchFailure(reader, 1);
+        assertEquals(0, reader.navigationChapter());
+        assertFalse(autoTarget().advance(scroll.getHeight(), 0));
+        ActionSheet error = awaitReadError();
+        assertEquals(0, reader.autoReadHeight());
+        assertEquals(0, scroll.getScrollY());
+        assertTrue(readerContains("第一章正文"));
+        assertEquals(1, requestCount("GET /chapter/2"));
+        unavailableChapters.remove(2);
+        error.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        awaitReader(() -> reader.navigationChapter() == 1 && readerContains("第二章正文"));
+        assertEquals(2, requestCount("GET /chapter/2"));
+        assertEquals(0, reader.autoReadHeight());
+    }
+
+    @Test public void manualAutoPageStopsAtSecondFailedNeighborWithoutSkippingLoadedText() throws Exception {
+        unavailableChapters.add(3);
+        openShortAutoReader(ReadingSettings.Flip.SCROLL);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        awaitPrefetchFailure(reader, 2);
+        assertTrue(readerContains("第二章正文"));
+        assertEquals(0, reader.navigationChapter());
+        assertTrue(reader.turnPage(1));
+        ActionSheet error = awaitReadError();
+        assertEquals(0, reader.navigationChapter());
+        assertTrue(readerContains("第一章正文"));
+        assertTrue(readerContains("第二章正文"));
+        assertEquals(1, requestCount("GET /chapter/3"));
+        assertEquals(0, requestCount("GET /chapter/4"));
+        error.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        awaitReader(() -> requestCount("GET /chapter/3") == 2);
+        assertNotSame(error, awaitReadError());
+        assertEquals(0, reader.navigationChapter());
+        assertTrue(readerContains("第一章正文"));
+        assertEquals(2, requestCount("GET /chapter/3"));
+    }
+
+    @Test public void pendingThenFailedNeighborDoesNotRestartPrefetchWhenRestoringPages() throws Exception {
+        holdFourthChapter = true;
+        unavailableChapters.add(4);
+        openShortAutoReader(ReadingSettings.Flip.COVER);
+        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
+        awaitReader(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(2) != null);
+        AutoReadController.Target target = autoTarget();
+        target.advance(reader.autoReadHeight(), 0);
+        awaitReader(() -> requestCount("GET /chapter/4") == 1 && reader.autoReadHeight() > 0);
+        assertFalse(target.advance(1, 0));
+        assertEquals(1, reader.navigationChapter());
+        assertEquals(0, requestCount("GET /chapter/5"));
+        assertNotNull(ReflectionHelpers.getField(activity, "autoRead"));
+        allowChapterContinuation.countDown();
+        awaitPrefetchFailure(reader, 3);
+        assertFalse(target.advance(1, 0));
+        ActionSheet error = awaitReadError();
+        awaitReader(() -> reader.visiblePosition() != null && readerContains("第二章正文"));
+        assertNull(view(ScrollChapters.class::isInstance));
+        drainPrefetch(reader);
+        assertEquals(1, requestCount("GET /chapter/4"));
+        error.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        awaitReader(() -> requestCount("GET /chapter/4") == 2);
+        assertNotSame(error, awaitReadError());
+        assertEquals(1, reader.navigationChapter());
+        assertTrue(readerContains("第二章正文"));
+        assertEquals(2, requestCount("GET /chapter/4"));
+        assertEquals(0, requestCount("GET /chapter/5"));
     }
 
     @Test public void autoReadWaitsAtShortChapterBoundaryWithoutMovingBackOrPrefetchingFurther() throws Exception {
@@ -497,16 +966,13 @@ public class OnlineBookFlowTest {
         new Library(app).opened(book);
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         activity = controller.get();
-        await(() -> label("第一章 出港") != null && requestCount("GET /chapter/3") == 1);
-        openReadingMenu();
-        click("设置");
-        click("自动阅读");
-        ReadingView reader = (ReadingView) view(ReadingView.class::isInstance);
-        await(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(2) != null);
+        awaitReader(() -> label("第一章 出港") != null && requestCount("GET /chapter/3") == 1);
+        ReadingView reader = startAutoRead(true);
+        awaitReader(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(2) != null);
         ScrollChapters scroll = (ScrollChapters) view(ScrollChapters.class::isInstance);
         assertEquals(0, requestCount("GET /chapter/4"));
         reader.advanceAutoRead(scroll.getHeight(), 0);
-        await(() -> requestCount("GET /chapter/4") == 1 && reader.autoReadHeight() > 0);
+        awaitReader(() -> requestCount("GET /chapter/4") == 1 && reader.autoReadHeight() > 0);
         assertEquals(1, reader.navigationChapter());
         int boundary = scroll.getScrollY();
         assertTrue(boundary > 0);
@@ -515,11 +981,11 @@ public class OnlineBookFlowTest {
         assertEquals(0, requestCount("GET /chapter/5"));
         assertEquals(1, requestCount("GET /chapter/4"));
         allowChapterContinuation.countDown();
-        await(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(3) != null);
+        awaitReader(() -> reader.autoReadHeight() > 0 && reader.findViewWithTag(3) != null);
         assertEquals(boundary, scroll.getScrollY());
         reader.advanceAutoRead(scroll.getHeight(), 0);
         assertEquals(2, reader.navigationChapter());
-        await(() -> requestCount("GET /chapter/5") == 1);
+        awaitReader(() -> requestCount("GET /chapter/5") == 1);
         assertEquals(0, requestCount("GET /chapter/6"));
     }
 
@@ -1257,10 +1723,11 @@ public class OnlineBookFlowTest {
                     + "</h1><div id=txt>" + (first ? "木舟驶出港口。" : "灯塔亮起来了。") + "</div></div>";
         } else if (eightChapterFixture && path.matches("/chapter/[1-8]")) {
             int number = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
-            if (holdFourthChapter && number == 4) {
+            if ((holdFourthChapter && number == 4) || (holdSecondChapter && number == 2)) {
+                if (number == 4) fourthChapterRequested.countDown();
                 try {
                     if (!allowChapterContinuation.await(10, TimeUnit.SECONDS))
-                        throw new IOException("等待第四章响应超时");
+                        throw new IOException("等待第" + number + "章响应超时");
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IOException(e);
@@ -1280,7 +1747,8 @@ public class OnlineBookFlowTest {
                     && !(firstChapterFailureFixture && number == 1)) {
                 html = "<div id=neirong><h1>第" + chineseNumber(number) + "章 出港</h1><div id=txt>第"
                         + chineseNumber(number) + "章正文。"
-                        + (number == 1 ? "所有渔船都离开了码头，只留下划过水面的桨声。岸上的人站了很久，直到连最后一片船帆都消失在晨雾中。"
+                        + (number == 3 && longThirdChapter ? String.join("", Collections.nCopies(100, "<br>海上风浪渐起。")) : "")
+                        + (number == 1 && !shortChapterFixture ? "所有渔船都离开了码头，只留下划过水面的桨声。岸上的人站了很久，直到连最后一片船帆都消失在晨雾中。"
                         + "<br>详情摘录以后的最后一段。" : "") + "</div></div>";
             }
         } else if (alternateSourceFixture && path.matches("/shuhaige/b/[1-3]")) {

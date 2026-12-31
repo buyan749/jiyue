@@ -77,6 +77,12 @@ final class ShelfCover extends View {
         bind(bookId, bookTitle, null);
     }
 
+    void bindRank(RankBook book, Bitmap thumbnail) {
+        bind("rank:" + book.key(), book.title);
+        image = thumbnail;
+        invalidate();
+    }
+
     void onThumbnail(Consumer<Bitmap> listener) {
         onThumbnail = listener;
         if (image != null) listener.accept(image);

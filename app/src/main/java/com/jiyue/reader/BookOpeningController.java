@@ -17,6 +17,7 @@ final class BookOpeningController implements PendingBook.Listener {
         void showLoading(View view, boolean preview);
         void finishOpening(PendingBook task);
         void cacheFailed(Book book);
+        String backLabel();
     }
 
     private final Activity activity;
@@ -39,7 +40,8 @@ final class BookOpeningController implements PendingBook.Listener {
     void attach(PendingBook task) {
         pending = task;
         if (task.hit != null) {
-            download = new DownloadView(activity, settings, task.hit, activity::onBackPressed);
+            download = new DownloadView(activity, settings, task.hit, activity::onBackPressed,
+                    host.backLabel().equals("返回发现") ? host.backLabel() : "返回搜索结果");
             host.showLoading(download, false);
         } else {
             host.showLoading(spinner(task.importing), false);
@@ -75,6 +77,7 @@ final class BookOpeningController implements PendingBook.Listener {
                 else Ui.feedback(preview, settings, "正在加载后续内容…");
             }
         }, task.pageText);
+        preview.setBackLabel(host.backLabel());
         settings.apply(preview);
         preview.hideIncompleteProgress();
         settings.applyWindow(activity, true);
@@ -106,7 +109,7 @@ final class BookOpeningController implements PendingBook.Listener {
             return;
         }
         sheet = new ActionSheet(activity, settings, "章节续页读取失败");
-        sheet.message(task.hit.source.name + "\n" + task.error);
+        sheet.message(SourceDisplayName.of(activity, task.hit) + "\n" + SourceDisplayName.message(task.error));
         sheet.action(DialogInterface.BUTTON_NEGATIVE, "保留当前页", null);
         sheet.action(DialogInterface.BUTTON_NEUTRAL, "重试当前书源", retry);
         if (alternate != null) sheet.action(DialogInterface.BUTTON_POSITIVE, "选择其他书源", alternate);

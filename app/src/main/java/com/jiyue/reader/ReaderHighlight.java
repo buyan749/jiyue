@@ -3,7 +3,6 @@ package com.jiyue.reader;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.os.Build;
 import android.text.Layout;
 
 /** Draws over the existing text layout, in its local coordinates. Never changes line breaks. */
@@ -29,9 +28,9 @@ final class ReaderHighlight {
 
     int chapter() { return state == null ? -1 : state.chapter; }
 
-    void draw(Canvas canvas, int chapter, Layout layout) {
-        if (state == null || state.chapter != chapter || !state.matchesSentence(layout.getText())) return;
-        int start = state.sentenceStart();
+    void draw(Canvas canvas, int chapter, Layout layout, ReaderText section) {
+        if (state == null || state.chapter != chapter || !state.matchesSentence(section.source)) return;
+        int start = section.layoutOffset(state.sentenceStart());
         int end = start + state.sentence.length();
         // Selection follows shaping, bidi runs and spans. Exclude the line spacing and the
         // extra rectangles Android adds from a soft line break to the edge of the column.
@@ -40,12 +39,10 @@ final class ReaderHighlight {
         if (canvas.clipPath(selection)) {
             int last = layout.getLineForOffset(end - 1);
             for (int line = layout.getLineForOffset(start); line <= last; line++) {
-                int bottom = Build.VERSION.SDK_INT >= 34
-                        ? layout.getLineBottom(line, false) - ReaderText.paragraphGap(layout, line)
-                        : Math.min(layout.getLineBottom(line), layout.getLineBaseline(line)
-                                + (int) Math.ceil(layout.getPaint().descent()));
+                float right = layout.getParagraphDirection(line) == Layout.DIR_LEFT_TO_RIGHT
+                        ? layout.getLineMax(line) : layout.getLineRight(line);
                 canvas.drawRect(layout.getLineLeft(line), layout.getLineTop(line),
-                        layout.getLineRight(line), bottom, paint);
+                        right, section.glyphBottom(layout, line), paint);
             }
         }
         canvas.restore();

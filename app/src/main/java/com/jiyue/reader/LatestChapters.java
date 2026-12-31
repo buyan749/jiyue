@@ -21,22 +21,23 @@ final class LatestChapters extends ResultFieldLoader {
 
     String detail(NovelSearch.Hit hit) {
         String title = known(hit);
-        return "最新章节：" + (title == null ? "获取中…" : title.isEmpty() ? "暂未获取" : title);
+        return "最新章节：" + (title == null ? "获取中…" : title.isEmpty() ? "暂未获取" : SourceDisplayName.message(title));
     }
 
-    String label(NovelSearch.Hit hit) {
-        return hit.source.name + "\n" + detail(hit);
+    String label(SourceDisplayName names, NovelSearch.Hit hit) {
+        return names.get(hit.source) + "\n" + detail(hit);
     }
 
     Runnable choices(ActionSheet sheet, List<NovelSearch.Hit> hits, int current, IntConsumer selected,
                      Runnable onDismiss) {
         List<String> labels = new ArrayList<>();
         sheet.choices(labels, current, selected);
+        SourceDisplayName names = SourceDisplayName.forHits(sheet.getContext(), hits);
         Runnable update = () -> {
             labels.clear();
             for (int i = 0; i < hits.size(); i++) {
                 NovelSearch.Hit hit = hits.get(i);
-                labels.add(i == current ? hit.source.name + "（当前）\n" + detail(hit) : label(hit));
+                labels.add(i == current ? names.get(hit.source) + "（当前）\n" + detail(hit) : label(names, hit));
             }
             ((BaseAdapter) sheet.getListView().getAdapter()).notifyDataSetChanged();
         };

@@ -3,6 +3,7 @@ package com.jiyue.reader;
 import android.content.Context;
 import android.util.LruCache;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.jsoup.Jsoup;
@@ -19,6 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.net.CookieManager;
 import java.net.HttpURLConnection;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
@@ -401,27 +403,31 @@ class NovelSearch {
         List<Hit> result = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         SearchOrder order = new SearchOrder(query);
+        String directSelector = rule.optString("direct");
         for (Element row : rows) {
             Element title = row.selectFirst(rule.optString("bookName"));
             if (title == null || title.text().isEmpty()) continue;
             Element link = title.hasAttr("href") ? title : title.selectFirst("a[href]");
             String linkSelector = rule.optString("bookUrl");
             if (!linkSelector.isEmpty()) link = row.selectFirst(linkSelector);
-            if (link == null || link.attr("href").isEmpty()) continue;
+            String href = link == null ? "" : link.attr("href");
+            // An exact match can redirect to a detail page with a plain heading.
+            if (link == null && !directSelector.isEmpty() && row.is(directSelector)) href = doc.location();
+            if (href.isEmpty()) continue;
             String url;
             try {
-                url = resolve(source, doc.location(), link.attr("href"));
+                url = resolve(source, doc.location(), href);
             } catch (IOException ignored) {
                 continue;
             }
             if (!seen.add(url)) continue;
-            String author = field(row, rule.optString("author")).replaceFirst("^\\s*(?:作者|作家)\\s*[：:]\\s*", "");
+            String author = field(row, rule.optString("author")).replaceFirst("^\\s*(?:作[\\s\\p{Z}]*者|作家)\\s*[：:]\\s*", "");
             String intro = introField(row, rule.optString("intro"), title.text());
             Hit hit = new Hit(source, title.text(), author, url, field(row, rule.optString("latestChapter")),
                     intro.isEmpty() ? introField(row, RESULT_INTRO_NODES, title.text()) : intro,
                     metadata(row, rule.optString("category"), CATEGORY_NODES),
                     metadata(row, rule.optString("status"), STATUS_NODES),
-                    coverUrl(source, doc.location(), row, rule, COVER_NODES, link.attr("href")),
+                    coverUrl(source, doc.location(), row, rule, COVER_NODES, href),
                     wordCount(row, rule.optString("wordCount"), WORD_COUNT_NODES));
             if (order.matches(hit)) result.add(hit);
         }
@@ -453,6 +459,8 @@ class NovelSearch {
                     || doc.title().equalsIgnoreCase("Just a moment...")) {
                 throw new IOException("站点返回了访问验证页");
             }
+            String emptySelector = rule.optString("empty");
+            if (!emptySelector.isEmpty() && doc.selectFirst(emptySelector) != null) return result;
             if (!EMPTY.matcher(pageText).find()) {
                 String reason = rows.isEmpty() ? "已收到页面，书源规则未匹配到结果列表"
                         : "已收到结果列表，未识别到有效的站内书籍链接";
@@ -724,8 +732,37 @@ class NovelSearch {
     }
 
     Document request(Source source, String method, String url, String data, String encoding) throws IOException {
+        JSONObject search = source.rule.optJSONObject("search");
+        if (search != null && "sfacg".equals(search.optString("format"))
+                && url.startsWith(source.baseUrl + "API/HTML5.ashx?op=search&keyword=")) {
+            return request(source, method, url, data, encoding, "application/json",
+                    (bytes, charset, location) -> sfResults(location, new String(bytes, StandardCharsets.UTF_8)));
+        }
         return request(source, method, url, data, encoding, "text/html,application/xhtml+xml",
                 (bytes, charset, location) -> Jsoup.parse(new ByteArrayInputStream(bytes), charset, location));
+    }
+
+    // Adapt the mobile search response for the same filtering and URL checks as HTML sources.
+    static Document sfResults(String location, String json) throws IOException {
+        try {
+            JSONObject response = new JSONObject(json);
+            if (response.optInt("Status") != 200) throw new IOException("菠萝包搜索请求失败");
+            JSONArray novels = response.getJSONArray("Novels");
+            Document page = Document.createShell(location);
+            if (novels.length() == 0) page.body().text("没有找到相关作品");
+            for (int i = 0; i < novels.length(); i++) {
+                JSONObject book = novels.getJSONObject(i);
+                String id = book.optString("NovelID");
+                if (!id.matches("[1-9][0-9]*")) continue;
+                Element row = page.body().appendElement("li");
+                row.appendElement("a").attr("href", "/b/" + id + "/").text(book.getString("NovelName"));
+                row.appendElement("span").addClass("author").text(book.optString("AuthorName"));
+                row.appendElement("span").addClass("category").text(book.optString("TypeName"));
+            }
+            return page;
+        } catch (JSONException e) {
+            throw new IOException("菠萝包搜索结果格式异常", e);
+        }
     }
 
     byte[] cover(Source source, String url) throws IOException {
@@ -741,6 +778,8 @@ class NovelSearch {
                           String accept, Decoder<T> decoder) throws IOException {
         if (!method.equals("POST") && !method.equals("GET")) throw new IOException("不支持该书源请求方式");
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(sourceTimeoutMillis);
+        // Keep anonymous chapter redirect cookies local to this request.
+        CookieManager cookies = url.startsWith("https://m.sfacg.com/c/") ? new CookieManager() : null;
         for (int i = 0; i <= 4; i++) {
             checkInterrupted();
             long remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
@@ -754,6 +793,12 @@ class NovelSearch {
                 connection.setUseCaches(false);
                 connection.setRequestProperty("User-Agent", "JiYue/0.4 (Android reader)");
                 connection.setRequestProperty("Accept", accept);
+                if (cookies != null && i > 0) {
+                    Map<String, List<String>> headers = cookies.get(URI.create(url), Collections.emptyMap());
+                    for (Map.Entry<String, List<String>> header : headers.entrySet()) {
+                        for (String value : header.getValue()) connection.addRequestProperty(header.getKey(), value);
+                    }
+                }
                 connection.setRequestMethod(method);
                 if (method.equals("POST")) {
                     byte[] body = data.getBytes(StandardCharsets.US_ASCII);
@@ -773,6 +818,7 @@ class NovelSearch {
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     String location = connection.getHeaderField("Location");
                     if (location == null || location.trim().isEmpty()) throw new IOException("书源返回了无效跳转");
+                    if (cookies != null) cookies.put(URI.create(url), connection.getHeaderFields());
                     url = resolve(source, url, location);
                     if (status != 307 && status != 308) method = "GET";
                     continue;

@@ -13,9 +13,11 @@ final class DownloadView extends ScrollView {
     private final TextView status;
     private final ProgressBar bar;
     private final Button retry, back;
+    private final String returnLabel;
 
-    DownloadView(Context c, ReadingSettings style, NovelSearch.Hit hit, Runnable backAction) {
+    DownloadView(Context c, ReadingSettings style, NovelSearch.Hit hit, Runnable backAction, String returnLabel) {
         super(c);
+        this.returnLabel = returnLabel;
         setFillViewport(true);
         setBackgroundColor(style.shelfBackground());
         LinearLayout content = Ui.column(c);
@@ -27,7 +29,7 @@ final class DownloadView extends ScrollView {
         title.setGravity(Gravity.CENTER);
         content.addView(title);
         Ui.gap(content, 6);
-        content.addView(Ui.text(c, hit.source.name, 14, style.panelInk(180)));
+        content.addView(Ui.text(c, SourceDisplayName.of(c, hit), 14, style.panelInk(180)));
         Ui.gap(content, 26);
         bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
@@ -48,14 +50,14 @@ final class DownloadView extends ScrollView {
 
     void failed(String reason, Runnable retryAction, Runnable alternateAction) {
         bar.setVisibility(GONE);
-        status.setText("当前书源读取失败\n" + reason);
+        status.setText("当前书源读取失败\n" + SourceDisplayName.message(reason));
         retry.setVisibility(VISIBLE);
         retry.setOnClickListener(v -> retryAction.run());
         if (alternateAction != null) {
             back.setText("选择其他书源");
             back.setOnClickListener(v -> alternateAction.run());
         } else {
-            back.setText("返回搜索结果");
+            back.setText(returnLabel);
         }
     }
 }

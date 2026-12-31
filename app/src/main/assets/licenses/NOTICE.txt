@@ -4,7 +4,8 @@
 项目 https://github.com/freeok/so-novel/tree/v1.11.0
 许可证 GNU Affero General Public License v3.0，见同目录 so-novel-AGPL-3.0.txt。
 极阅于 2026-12-11 适配了 Android 的请求表单、可编辑站点地址和默认启停状态。
-其余 100 条规则来自极阅实测书源包，依据公开搜索表单、公开书源规则和站点页面适配。
+极阅实测书源包和女频书源包各提供 100 条规则，依据公开搜索表单、公开书源规则和站点页面适配。
+另含菠萝包轻小说（免费章节）、千白羽的小说站、三二看书网的 3 条规则。
 本版本的书源规则随安装包以 assets/novel-sources.json 提供。
 
 HTML 解析使用 jsoup 1.21.2（https://jsoup.org/）。

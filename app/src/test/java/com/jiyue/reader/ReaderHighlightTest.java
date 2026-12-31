@@ -39,8 +39,12 @@ public class ReaderHighlightTest {
     }
 
     private Bitmap draw(Layout layout, int chapter) {
+        return draw(layout, chapter, new ReaderText(layout.getText().toString(), "", layout.getPaint(), layout.getWidth()));
+    }
+
+    private Bitmap draw(Layout layout, int chapter, ReaderText section) {
         Bitmap bitmap = Bitmap.createBitmap(layout.getWidth(), layout.getHeight(), Bitmap.Config.ARGB_8888);
-        highlight.draw(new Canvas(bitmap), chapter, layout);
+        highlight.draw(new Canvas(bitmap), chapter, layout, section);
         return bitmap;
     }
 
@@ -69,17 +73,69 @@ public class ReaderHighlightTest {
         String text = "山路。\n山路。";
         TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(20);
-        CharSequence styled = ReaderText.style(text, "第一章", paint, 200);
+        ReaderText section = new ReaderText(text, "第一章", paint, 200);
+        CharSequence styled = section.styled;
         Layout lines = StaticLayout.Builder.obtain(styled, 0, styled.length(), paint, 200)
                 .setIncludePad(false).build();
-        assertEquals(40, lines.getPrimaryHorizontal(0), .1f);
-        assertTrue(lines.getLineBottom(0) > lines.getHeight() - lines.getLineTop(1));
+        int start = "第一章\n".length();
+        assertEquals(40, lines.getPrimaryHorizontal(start), .1f);
+        assertTrue(lines.getLineTop(2) - lines.getLineTop(1) > lines.getHeight() - lines.getLineTop(2));
         highlight.set(playing(text, 0, "山路。"));
-        Bitmap image = draw(lines, 1);
-        int x = (int) lines.getPrimaryHorizontal(1);
-        assertEquals(0, image.getPixel(20, lines.getLineBaseline(0)));
-        assertNotEquals(0, image.getPixel(x, lines.getLineBaseline(0)));
-        assertEquals(0, image.getPixel(x, lines.getLineBottom(0) - 1));
+        Bitmap image = draw(lines, 1, section);
+        int x = (int) lines.getPrimaryHorizontal(start + 1);
+        assertEquals(0, image.getPixel(x, lines.getLineBaseline(0)));
+        assertEquals(0, image.getPixel(20, lines.getLineBaseline(1)));
+        assertNotEquals(0, image.getPixel(x, lines.getLineBaseline(1)));
+        assertEquals(0, image.getPixel(x, lines.getLineBottom(1) - 1));
+    }
+
+    @Test public void importedTitleIsFlushLeftAndItsHighlightStopsBeforeTheGap() {
+        String text = "　　第一章 风起\n山间";
+        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        paint.setTextSize(20);
+        ReaderText section = new ReaderText(text, "第一章 风起", paint, 250);
+        Layout lines = ReaderText.layout(section.styled, paint, 250);
+        assertEquals(text, lines.getText().toString());
+        assertEquals(0, lines.getPrimaryHorizontal(2), .1f);
+        assertEquals(40, lines.getPrimaryHorizontal(text.indexOf('山')), .1f);
+        highlight.set(playing(text, 0, "第一章 风起"));
+        Bitmap image = draw(lines, 1, section);
+        assertNotEquals(0, image.getPixel(5, lines.getLineBaseline(0)));
+        assertEquals(0, image.getPixel(5, lines.getLineBottom(0) - 5));
+        assertEquals(0, image.getPixel(45, lines.getLineBaseline(1)));
+    }
+
+    @Test public void justifiedLinesKeepNaturalEndsAndHighlightTheSpokenRange() {
+        String text = "山间的小路向前延伸山间的小路向前延伸山间的小路向前延伸\n山间";
+        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        paint.setTextSize(20);
+        int width = 193;
+        ReaderText section = new ReaderText(text, "第一章", paint, width);
+        Layout lines = ReaderText.layout(section.styled, paint, width);
+        int first = section.layoutOffset(0);
+        assertEquals(first, lines.getLineStart(1));
+        assertEquals(40, lines.getPrimaryHorizontal(first), .1f);
+        assertEquals(width, lines.getLineMax(1), 1f);
+        assertEquals(width, lines.getLineMax(2), 1f);
+        int last = lines.getLineCount() - 1;
+        assertEquals(40 + paint.measureText("山间"), lines.getLineMax(last), 1f);
+        assertEquals(28, lines.getLineTop(2) - lines.getLineTop(1));
+        assertEquals(42, lines.getLineTop(last) - lines.getLineTop(last - 1));
+        assertEquals(20, lines.getLineBottom(0) - section.glyphBottom(lines, 0), 1);
+
+        int from = lines.getLineStart(2) - 2, to = lines.getLineStart(2) + 3;
+        int offset = section.sourceOffset(from);
+        highlight.set(playing(text, offset, text.substring(offset, section.sourceOffset(to))));
+        Bitmap image = draw(lines, 1, section);
+        int x = Math.round(lines.getPrimaryHorizontal(from));
+        int y = lines.getLineBaseline(1);
+        assertEquals(0, image.getPixel(x - 2, y));
+        assertNotEquals(0, image.getPixel(x + 2, y));
+        assertEquals(0, image.getPixel(x + 2, lines.getLineBottom(1) - 1));
+        x = Math.round(lines.getPrimaryHorizontal(to));
+        y = lines.getLineBaseline(2);
+        assertNotEquals(0, image.getPixel(x - 2, y));
+        assertEquals(0, image.getPixel(x + 2, y));
     }
 
     @Test public void softWrapsStopAtTextEdgesAndUseTheSelectedPaperColor() {

@@ -169,6 +169,20 @@ public class NovelDownloaderTest {
         assertTrue(offline.requests.isEmpty());
     }
 
+    @Test public void splitChapterFollowsOnlyPageLinksForTheSameChapter() throws Exception {
+        String base = "https://www.32kan.com/";
+        NovelSearch.Hit hit = hit("import-f78a3a4f-5307-3067-8b8d-32402d3dd6be", base, "book/1/");
+        Pages web = new Pages();
+        web.html.put(hit.url + "ml1.html", "<ul class=chapter-list><li><a href='20.html'>出港</a></li></ul>");
+        web.html.put(hit.url + "20.html", "<script>var hhekgsv='/book/1/20_1.html';</script>"
+                + "<div id=txt><p>天晴。</p><p>一秒记住新域名 三二看书网</p></div>");
+        web.html.put(hit.url + "20_1.html", "<script>var hhekgsv='/book/1/21_1.html';</script>"
+                + "<div id=txt><p>潮平。</p><p>请勿开启浏览器阅读模式。</p></div>");
+        Book book = NovelDownloader.download(temp.newFolder(), web, hit, (n, total) -> {});
+        assertEquals("天晴。\n潮平。", book.readChapter(0));
+        assertEquals(Arrays.asList(hit.url + "ml1.html", hit.url + "20.html", hit.url + "20_1.html"), web.requests);
+    }
+
     @Test public void templateDirectoryUsesEditedOriginAndKeepsParagraphsWithoutPageFurniture() throws Exception {
         String mirror = "https://mirror.example/";
         NovelSearch.Hit hit = hit("so-10", mirror, "book/567/");

@@ -33,6 +33,7 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "zh-rCN")
 public class NovelSearchTest {
+    private static final int BUNDLED_COUNT = 206;
     private final Context context = RuntimeEnvironment.getApplication();
 
     @Test public void bundledPostFormsEncodeUserInputAsOneValueAndFollowEditedBasePath() throws Exception {
@@ -60,7 +61,8 @@ public class NovelSearchTest {
     }
 
     @Test public void aggregateKeepsDifferentEditionsRanksAndIsolatesFailedOrDisabledSources() throws Exception {
-        NovelSearch.Source a = bundled("so-2"), b = bundled("so-10"), c = bundled("so-5");
+        NovelSearch.Source a = bundled("so-2"), b = bundled("so-10");
+        NovelSearch.Source disabled = bundled("so-5").withBaseUrl("https://disabled.example/", false);
         NovelSearch engine = new NovelSearch() {
             @Override Document request(Source source, String method, String url, String body, String encoding) {
                 if (!source.id.equals(b.id)) throw new IllegalArgumentException("失效页面");
@@ -70,7 +72,7 @@ public class NovelSearchTest {
                         + "</ul></div></div>", url);
             }
         };
-        NovelSearch.Report report = engine.aggregate(Arrays.asList(a, b, c), "三国演义");
+        NovelSearch.Report report = engine.aggregate(Arrays.asList(a, b, disabled), "三国演义");
         assertEquals(2, report.attempted);
         assertEquals(NovelSearch.SourceStatus.FAILED, report.sourceStates.get(0).status);
         assertEquals("失效页面", report.sourceStates.get(0).failure);
@@ -452,18 +454,99 @@ public class NovelSearchTest {
         assertEquals("读取响应超时", second.failure);
     }
 
-    @Test public void bundledCatalogIncludesTheHundredSourcePackWithStableImportIds() {
+    @Test public void sfacgSearchUsesBookIdsAndIncludesOnlyUnlockedTextChapters() throws Exception {
+        NovelSearch.Source source = bundled("import-01c4c766-dfb4-3cb6-a3a9-ef35004aaa84");
+        String url = source.baseUrl + "API/HTML5.ashx?op=search&keyword=test";
+        NovelSearch engine = new NovelSearch();
+        String response = "{\"Status\":200,\"Novels\":[{\"NovelID\":650665,"
+                + "\"NovelName\":\"西格莉德大小姐\",\"AuthorName\":\"机巧少女不会233\",\"TypeName\":\"魔幻\"},"
+                + "{\"NovelID\":\"../other\",\"NovelName\":\"西格莉德大小姐\"}]}";
+        List<NovelSearch.Hit> results = engine.parse(source, NovelSearch.sfResults(url, response), "西格莉德");
+        assertEquals(1, results.size());
+        assertEquals("https://m.sfacg.com/b/650665/", results.get(0).url);
+        assertEquals("机巧少女不会233", results.get(0).author);
+        assertEquals("魔幻", results.get(0).category);
+        assertTrue(engine.parse(source, NovelSearch.sfResults(url,
+                "{\"Status\":200,\"Novels\":[]}"), "书名").isEmpty());
+        assertThrows(IOException.class, () -> NovelSearch.sfResults(url, "{\"Status\":503}"));
+
+        Document catalog = Jsoup.parse("<div class=mulu>图集卷</div><div class=Content_Frame>"
+                + "<ul class=mulu_list><a href=/c/1/>插画一</a></ul></div>"
+                + "<div class=mulu>第一卷</div><div class=Content_Frame><ul class=mulu_list>"
+                + "<a href=/c/2/>第一章</a><a href=/c/3/><i class=icon-lock2></i>第二章</a>"
+                + "<a href=/vip/4/>第三章</a></ul></div>");
+        assertEquals(Collections.singletonList("/c/2/"),
+                catalog.select(source.rule.getJSONObject("toc").getString("item")).eachAttr("href"));
+    }
+
+    @Test public void exactSearchCanUseTheRedirectedDetailPageOrAResultRow() throws Exception {
+        NovelSearch.Source source = bundled("import-3e3ecc0e-ddb5-3aff-9777-4e9be893273f");
+        String url = source.baseUrl + "0_8/";
+        String detail = "<div id=maininfo><div id=info><h1>山海记</h1><p>作&nbsp;&nbsp;者：远山</p></div></div>";
+        String list = "<table class=grid><tr><td><a href='/0_8/'>山海记</a></td>"
+                + "<td><a href='/0_8/2.html'>第二章</a></td><td>远山</td></tr></table>";
+        NovelSearch engine = new NovelSearch();
+        for (Document doc : Arrays.asList(Jsoup.parse(detail, url), Jsoup.parse(list, source.baseUrl))) {
+            NovelSearch.Hit hit = engine.parse(source, doc, "山海记").get(0);
+            assertEquals(url, hit.url);
+            assertEquals("远山", hit.author);
+        }
+        Document empty = Jsoup.parse("<table class=grid><caption>搜索结果</caption>"
+                + "<tr><th>文章名称</th></tr></table>", source.baseUrl);
+        assertTrue(engine.parse(source, empty, "山海记").isEmpty());
+        assertThrows(IOException.class, () -> engine.parse(source,
+                Jsoup.parse(detail, "https://other.example/0_8/"), "山海记"));
+    }
+
+    @Test public void bundledCatalogEnablesAllSourcesWithStableImportIds() {
         List<NovelSearch.Source> sources = NovelSearch.loadSources(context);
-        assertEquals(103, sources.size());
+        assertEquals(BUNDLED_COUNT, sources.size());
         assertEquals("so-2", sources.get(0).id);
         assertEquals("so-10", sources.get(1).id);
         assertEquals("so-5", sources.get(2).id);
-        assertEquals(103, sources.stream().map(source -> source.defaultUrl).distinct().count());
-        assertEquals(81, sources.stream().filter(source -> source.enabled).count());
+        assertEquals(BUNDLED_COUNT, sources.stream().map(source -> source.defaultUrl).distinct().count());
+        assertEquals(100, sources.stream().filter(source -> source.name.startsWith("女频·")).count());
+        assertTrue(sources.stream().allMatch(source -> source.enabled));
         for (NovelSearch.Source source : sources.subList(3, sources.size())) {
             UUID oldImportId = UUID.nameUUIDFromBytes(source.defaultUrl.getBytes(StandardCharsets.UTF_8));
             assertEquals(source.name, "import-" + oldImportId, source.id);
         }
+    }
+
+    @Test public void everyBundledSourceBuildsASearchRequestByDefault() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        NovelSearch engine = new NovelSearch() {
+            @Override Document request(Source source, String method, String url, String data, String encoding) {
+                requests.incrementAndGet();
+                return new Document(url);
+            }
+            @Override List<Hit> parse(Source source, Document page, String query) {
+                return Collections.emptyList();
+            }
+        };
+        NovelSearch.Report report = engine.aggregate(NovelSearch.loadSources(context), "难哄");
+        assertEquals(BUNDLED_COUNT, report.attempted);
+        assertEquals(BUNDLED_COUNT, requests.get());
+    }
+
+    @Test public void importedPackUsesNewDefaultsUntilTheUserChangesTheSwitch() throws Exception {
+        NovelSearch.Source source = NovelSearch.loadSources(context).stream()
+                .filter(s -> s.defaultUrl.equals("https://www.jiujiushu.org/")).findFirst().get();
+        String oldName = source.name.replace("女频·", "女频备用·");
+        JSONObject rule = new JSONObject(source.rule.toString()).put("name", oldName).put("enabled", false);
+        rule.remove("id");
+        JSONObject entry = new JSONObject().put("id", source.id).put("name", oldName)
+                .put("url", source.defaultUrl).put("enabled", false).put("rule", rule);
+        context.getSharedPreferences("novel-sources", Context.MODE_PRIVATE).edit()
+                .putString("imported.rules", new JSONArray().put(entry).toString()).apply();
+
+        NovelSearch.Source upgraded = bundled(source.id);
+        assertTrue(upgraded.enabled);
+        assertEquals(source.name, upgraded.name);
+        assertEquals(BUNDLED_COUNT, NovelSearch.loadSources(context).size());
+        assertEquals(1, NovelSearch.importSources(context, rule.toString()).duplicates);
+        NovelSearch.saveSource(context, upgraded, source.defaultUrl, false);
+        assertFalse(bundled(source.id).enabled);
     }
 
     @Test public void previouslyImportedPackSourceAppearsOnceWithItsSavedRuleAndMirror() throws Exception {
@@ -479,7 +562,7 @@ public class NovelSearchTest {
                 .putString(id + ".url", "https://mirror.example/").putBoolean(id + ".enabled", false).apply();
 
         List<NovelSearch.Source> upgraded = NovelSearch.loadSources(context);
-        assertEquals(103, upgraded.size());
+        assertEquals(BUNDLED_COUNT, upgraded.size());
         assertEquals(1, upgraded.stream().filter(source -> url.equals(source.defaultUrl)).count());
         NovelSearch.Source saved = upgraded.stream().filter(source -> id.equals(source.id)).findFirst().get();
         assertEquals("我的趣书网", saved.name);
@@ -605,19 +688,20 @@ public class NovelSearchTest {
                 "https://example.net/novels/12"));
     }
 
-    @Test public void knownSiteRestoresBundledDefaultsOfflineEvenIfOriginallyDisabled() {
-        NovelSearch.Source disabled = bundled("so-5");
-        assertFalse(disabled.enabled);
+    @Test public void knownSiteRestoresEnabledBundledDefaultsOfflineAfterDisablingAndDeleting() {
+        NovelSearch.Source source = bundled("so-5");
+        assertTrue(source.enabled);
+        NovelSearch.saveSource(context, source, "https://other.example/books", false);
         NovelSearch.ImportResult duplicate = NovelSearch.importKnownSite(context, "HTTPS://WWW.22BIQU.COM:443");
         assertEquals(1, duplicate.duplicates);
-        assertEquals(disabled.name, duplicate.firstDuplicateName);
-        NovelSearch.saveSource(context, disabled, "https://other.example/books", true);
-        NovelSearch.deleteSource(context, disabled);
-        assertEquals(1, NovelSearch.importKnownSite(context, disabled.defaultUrl).added);
-        NovelSearch.Source restored = bundled(disabled.id);
-        assertEquals(disabled.name, restored.name);
-        assertEquals(disabled.defaultUrl, restored.baseUrl);
-        assertFalse(restored.enabled);
+        assertEquals(source.name, duplicate.firstDuplicateName);
+        assertFalse(bundled(source.id).enabled);
+        NovelSearch.deleteSource(context, source);
+        assertEquals(1, NovelSearch.importKnownSite(context, source.defaultUrl).added);
+        NovelSearch.Source restored = bundled(source.id);
+        assertEquals(source.name, restored.name);
+        assertEquals(source.defaultUrl, restored.baseUrl);
+        assertTrue(restored.enabled);
         assertNull(NovelSearch.importKnownSite(context, "https://other.example/books"));
     }
 

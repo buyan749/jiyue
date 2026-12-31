@@ -60,6 +60,11 @@ android {
             systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
         }
     }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
 }
 
 tasks.named('preBuild').configure { dependsOn ttsNative }

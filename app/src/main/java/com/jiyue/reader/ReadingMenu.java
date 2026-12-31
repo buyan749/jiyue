@@ -275,6 +275,8 @@ final class ReadingMenu extends FrameLayout {
         return button;
     }
 
+    void setBackLabel(String label) { back.setContentDescription(label); }
+
     void setBookActions(boolean visible, boolean onShelf, boolean downloaded, boolean running) {
         downloadAction.setVisibility(visible ? VISIBLE : GONE);
         shelfAction.setVisibility(visible ? VISIBLE : GONE);

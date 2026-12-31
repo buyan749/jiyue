@@ -77,14 +77,21 @@ public class ReaderFlowTest {
         if (controller != null) controller.pause().stop().destroy();
     }
 
+    private void startPausedAutoRead() {
+        tapPage(.5f);
+        click("设置");
+        // Hold the viewport while inspecting the controls. Draining Robolectric's main
+        // queue with the frame loop running can read the entire book before the next tap.
+        ReflectionHelpers.setField(activity, "touching", true);
+        click("自动阅读");
+    }
+
     @Test public void autoReadUsesVisiblePageAndSharesSpeedControlsAcrossBothEntries() throws Exception {
         ReadingView reader = (ReadingView) find(ReadingView.class::isInstance);
         ReaderPages pages = (ReaderPages) find(ReaderPages.class::isInstance);
         reader.goToOffset(0, 30);
         int pageStart = pages.pageStart();
-        tapPage(.5f);
-        click("设置");
-        click("自动阅读");
+        startPausedAutoRead();
         await(() -> reader.autoReadHeight() > 0);
         assertEquals(pageStart, reader.visiblePosition().offset);
         assertNull(find(ReadingMenu.class::isInstance));
@@ -118,9 +125,7 @@ public class ReaderFlowTest {
     }
 
     @Test public void rotationWithSpeedPanelReturnsToPagedText() throws Exception {
-        tapPage(.5f);
-        click("设置");
-        click("自动阅读");
+        startPausedAutoRead();
         click("自动阅读");
         assertNotNull(label("阅读速度"));
         controller.recreate();

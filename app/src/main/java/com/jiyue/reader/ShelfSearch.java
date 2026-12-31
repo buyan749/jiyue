@@ -45,7 +45,7 @@ final class ShelfSearch {
                 main.post(() -> finish(request, result, message));
             } catch (IOException | RuntimeException err) {
                 main.post(() -> finish(request, new NovelSearch.Report(), "搜索失败：" +
-                        (err.getMessage() == null ? "请检查网络后重试。" : err.getMessage())));
+                        (err.getMessage() == null ? "请检查网络后重试。" : SourceDisplayName.message(err.getMessage()))));
             }
         }, "jiyue-search");
         worker.start();

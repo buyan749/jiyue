@@ -25,6 +25,8 @@ public final class MainActivity extends Activity {
     private static final int PICK_BOOK = 41;
     private Library library;
     private ShelfView shelf;
+    private HomeView home;
+    private final HomeView.Session homeSession = new HomeView.Session();
     private ShelfSearch search;
     private ReadingSettings settings;
     private Book current;
@@ -71,6 +73,7 @@ public final class MainActivity extends Activity {
         String listenTarget = listenIntentConsumed ? state.getString("pendingListenBook") : takeOpenListenBook(getIntent());
         if (listenTarget != null) listenIntentConsumed = true;
         Retained previous = (Retained) getLastNonConfigurationInstance();
+        if (previous != null) homeSession.restore(previous.home);
         if (previous == null) {
             Context app = getApplicationContext();
             new Thread(() -> LegacyStorageCleanup.run(app), "release-legacy-grants").start();
@@ -87,6 +90,7 @@ public final class MainActivity extends Activity {
             pendingListenBook = listenTarget;
             opening.attach(previous.work);
         } else if (listenTarget != null) {
+            homeSession.discovery = false;
             pendingListenBook = listenTarget;
             openStored(listenTarget);
         } else if (!library.active().isEmpty()) {
@@ -108,12 +112,15 @@ public final class MainActivity extends Activity {
         opening = new BookOpeningController(this, settings, new BookOpeningController.Host() {
             @Override public void showLoading(View view, boolean preview) {
                 search.attach(null);
+                if (home != null) home.saveForReading();
+                home = null;
                 shelf = null;
                 if (listenFloat != null) listenFloat.setVisibility(View.GONE);
                 systemBars(preview ? settings.background() : settings.shelfBackground(), settings.dark());
                 setContentView(view);
             }
             @Override public void finishOpening(PendingBook task) { finishWork(task); }
+            @Override public String backLabel() { return homeSession.backLabel(); }
             @Override public void cacheFailed(Book book) {
                 if (current == book && !isDestroyed()) message("本章已打开，但未能保存到本机。");
             }
@@ -154,7 +161,10 @@ public final class MainActivity extends Activity {
                         opening.attach(PendingBook.online(MainActivity.this, hit, editions));
                     }
                 });
-        setContentView(shelf);
+        home = new HomeView(this, shelf, settings, homeSession, (hit, editions) -> {
+            if (!opening.busy()) opening.attach(PendingBook.online(this, hit, editions));
+        });
+        setContentView(home);
         search.attach(shelf);
         refreshListenControls();
     }
@@ -182,6 +192,7 @@ public final class MainActivity extends Activity {
         } else if (opening.busy()) {
             pendingListenBook = bookId;
         } else {
+            homeSession.discovery = false;
             closeReader();
             pendingListenBook = bookId;
             openStored(bookId);
@@ -256,6 +267,7 @@ public final class MainActivity extends Activity {
         library.opened(work.book, work.importing);
         if (pendingListenBook != null) {
             if (!pendingListenBook.equals(work.book.id)) {
+                homeSession.discovery = false;
                 openStored(pendingListenBook);
                 return;
             }
@@ -270,7 +282,7 @@ public final class MainActivity extends Activity {
         errorDetails = details;
         errorDialog = new ActionSheet(this, settings, importing ? "导入失败" : "打开失败");
         errorDialog.message(details);
-        errorDialog.action(DialogInterface.BUTTON_NEGATIVE, "返回书架", null);
+        errorDialog.action(DialogInterface.BUTTON_NEGATIVE, homeSession.backLabel(), null);
         errorDialog.action(DialogInterface.BUTTON_POSITIVE, "重新选择文件", this::pickBook);
         errorDialog.show();
     }
@@ -307,6 +319,7 @@ public final class MainActivity extends Activity {
             @Override public void onAutoReadReady() { scheduleAutoRead(); }
             @Override public void onReaderBack() { showShelf(); }
         }, start.text, localReadingOnly(restoreLayer));
+        reader.setBackLabel(homeSession.backLabel());
         screen.addView(reader, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         menu = new ReadingMenu(this, book, new ReadingMenu.Callbacks() {
             @Override public void onShelf() { showShelf(); }
@@ -338,10 +351,11 @@ public final class MainActivity extends Activity {
             rangeDownloadListener = state -> {
                 if (current != book || state.running) return;
                 refreshReadingMenuActions();
-                message(state.error == null ? "章节已下载到本地。" : "下载未完成，可重试。" + state.error);
+                message(state.error == null ? "章节已下载到本地。" : "下载未完成，可重试。" + SourceDisplayName.message(state.error));
             };
             BookRangeDownload.listenIfRunning(book.id, rangeDownloadListener);
         }
+        menu.setBackLabel(homeSession.backLabel());
         screen.addView(menu, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         setCutoutMode(true);
         screen.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -379,6 +393,7 @@ public final class MainActivity extends Activity {
         if (!Library.ALL.equals(selected) && !selected.equals(library.groupOf(current.id))) {
             library.selectGroup(Library.ALL);
         }
+        homeSession.discovery = false;
         showShelf();
     }
 
@@ -389,7 +404,7 @@ public final class MainActivity extends Activity {
         BookRangeDownload.Snapshot downloadState = BookRangeDownload.snapshot(current.id);
         String status = downloadState == null ? "" : downloadState.running
                 ? "\n后台进度：" + downloadState.finished + "/" + downloadState.total + " 章"
-                : downloadState.error != null ? "\n上次未完成：" + downloadState.error
+                : downloadState.error != null ? "\n上次未完成：" + SourceDisplayName.message(downloadState.error)
                 : downloadState.total > 0 ? "\n已完成：" + downloadState.finished + "/" + downloadState.total + " 章" : "";
         sheet.message("选择下载范围\n全本：共 " + current.chapterCount() + " 章\n从当前章开始：第 "
                 + (currentChapter + 1) + " 章至第 " + current.chapterCount() + " 章" + status);
@@ -708,7 +723,7 @@ public final class MainActivity extends Activity {
             showLayer(Layer.TEXT);
         } else if (reader != null) {
             showShelf();
-        } else if (shelf == null || !shelf.handleBack()) {
+        } else if (home == null || !home.handleBack()) {
             super.onBackPressed();
         }
     }
@@ -758,7 +773,8 @@ public final class MainActivity extends Activity {
 
     @Override public Object onRetainNonConfigurationInstance() {
         // Restore controls across rotations, but start a fresh reading session with text alone.
-        return new Retained(opening.pending(), search, sourceJob);
+        if (home != null) home.save();
+        return new Retained(opening.pending(), search, sourceJob, homeSession);
     }
 
     private void closeReader() {
@@ -811,10 +827,12 @@ public final class MainActivity extends Activity {
         final PendingBook work;
         final ShelfSearch search;
         final SourceFileJob sourceJob;
-        Retained(PendingBook work, ShelfSearch search, SourceFileJob sourceJob) {
+        final HomeView.Session home;
+        Retained(PendingBook work, ShelfSearch search, SourceFileJob sourceJob, HomeView.Session home) {
             this.work = work;
             this.search = search;
             this.sourceJob = sourceJob;
+            this.home = home;
         }
     }
 }

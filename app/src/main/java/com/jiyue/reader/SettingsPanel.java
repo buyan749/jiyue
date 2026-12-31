@@ -169,7 +169,7 @@ final class SettingsPanel extends ScrollView {
         LinearLayout leading = Ui.column(getContext());
         leading.addView(label("行距", 13, state.panelText()));
         leading.addView(range("行距", "小", "大", ReadingSettings.LINES.length - 1, state.lineStep, val -> {
-            state.lineStep = val;
+            state.selectLineStep(val);
             changed(false);
         }));
         controls.addView(leading, weighted(Ui.WRAP));

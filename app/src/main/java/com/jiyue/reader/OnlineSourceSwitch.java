@@ -213,7 +213,7 @@ final class OnlineSourceSwitch {
         catch (IOException ignored) { return hit.source.id + "\n" + hit.url; }
     }
 
-    private static String normalize(String title) {
+    static String normalize(String title) {
         return Normalizer.normalize(title == null ? "" : title.trim(), Normalizer.Form.NFKC)
                 .replaceAll("[\\s\\p{Z}]+", "").toLowerCase(Locale.ROOT);
     }

@@ -46,6 +46,16 @@ final class OnlineBookStore {
     }
 
     static String fetch(Context context, Book book, int chapter, NovelDownloader.Opening opening) throws IOException {
+        return fetch(context, book, chapter, opening, false);
+    }
+
+    /** A cache hit needs no body. A fresh download can still be handed to a waiting reader. */
+    static String prefetch(Context context, Book book, int chapter) throws IOException {
+        return fetch(context, book, chapter, null, true);
+    }
+
+    private static String fetch(Context context, Book book, int chapter, NovelDownloader.Opening opening,
+                                boolean prefetch) throws IOException {
         File bookDirectory = book.directory();
         Object lock = chapterLock(bookDirectory, chapter);
         synchronized (lock) {
@@ -54,6 +64,7 @@ final class OnlineBookStore {
             File cached = Book.chapterFile(root, chapter);
             boolean downloaded = isReadable(persistent);
             if (downloaded || isReadable(cached)) {
+                if (prefetch) return null;
                 String text = read(downloaded ? persistent : cached);
                 if (opening != null) opening.ready(book, chapter, text);
                 return text;

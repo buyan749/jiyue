@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.text.TextPaint;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -36,8 +38,12 @@ final class ReadingSettings {
 
     static final String[] FONT_LABELS = {"系统字体", "衬线字体", "粗体"};
     static final Typeface[] FONTS = {Typeface.DEFAULT, Typeface.SERIF, Typeface.DEFAULT_BOLD};
-    static final int[] MARGINS = {8, 16, 24, 36, 48};
-    static final float[] LINES = {1.05f, 1.15f, 1.25f, 1.35f, 1.5f, 1.65f, 1.8f};
+    static final int DEFAULT_MARGIN = 20;
+    static final int[] MARGINS = {8, 16, 20, 24, 28, 36, 48};
+    static final float[] LINES = {1.2f, 1.4f, 1.6f, 1.8f, 2f, 2.2f, 2.4f};
+    private static final int DEFAULT_STEP = 1;
+    static final float DEFAULT_LINE_HEIGHT = LINES[DEFAULT_STEP];
+    private static final float[] LEGACY_LINES = {1.05f, 1.15f, 1.25f, 1.35f, 1.5f, 1.65f, 1.8f};
     private static final String AUTO_SPEED = "autoReadSpeed";
     private static final int[] LEGACY_SPEEDS = {1, 17, 34, 50, 67, 83, 100};
     private static final Paper[] LEGACY_PAPERS = {Paper.WHITE, Paper.KRAFT, Paper.JADE, Paper.NIGHT};
@@ -46,6 +52,7 @@ final class ReadingSettings {
     private Paper lastDay, lastNight;
     Flip flip;
     int font, size, marginDp, lineStep, light, speed;
+    private int legacyLineStep = -1;
     boolean systemLight, eyeComfort, singleHand, dual, volume, statusBar, navigationBar;
     private String page = "main";
     private WeakReference<SettingsPanel> panel = new WeakReference<>(null);
@@ -60,8 +67,15 @@ final class ReadingSettings {
         catch (IllegalArgumentException e) { flip = Flip.COVER; }
         font = clamp(prefs.getInt("font", 0), 0, FONTS.length - 1);
         size = clamp(prefs.getInt("size", 20), 14, 36);
-        marginDp = clamp(prefs.getInt("margin", 24), 8, 48);
-        lineStep = clamp(prefs.getInt("lineStep", 3), 0, LINES.length - 1);
+        marginDp = clamp(prefs.getInt("margin", DEFAULT_MARGIN), 8, 48);
+        lineStep = clamp(prefs.getInt("lineHeightStep", DEFAULT_STEP), 0, LINES.length - 1);
+        if (!prefs.contains("lineHeightStep") && prefs.contains("lineStep")) {
+            legacyLineStep = clamp(prefs.getInt("lineStep", 3), 0, LEGACY_LINES.length - 1);
+            float height = lineHeight(c);
+            for (int i = 0; i < LINES.length; i++) {
+                if (Math.abs(height - LINES[i]) < Math.abs(height - LINES[lineStep])) lineStep = i;
+            }
+        }
         light = clamp(prefs.getInt("screenLight", 128), 1, 255);
         int legacy = clamp(prefs.getInt("speed", 3), 0, LEGACY_SPEEDS.length - 1);
         speed = clamp(prefs.getInt(AUTO_SPEED, LEGACY_SPEEDS[legacy]), 1, 100);
@@ -123,6 +137,22 @@ final class ReadingSettings {
         return nearest;
     }
 
+    // Old steps multiplied the font's ascent + descent. Keep that height until the slider moves.
+    float lineHeight(Context context) {
+        if (legacyLineStep < 0) return LINES[lineStep];
+        TextPaint paint = new TextPaint();
+        paint.setTypeface(FONTS[font]);
+        paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size,
+                context.getResources().getDisplayMetrics()));
+        android.graphics.Paint.FontMetricsInt fm = paint.getFontMetricsInt();
+        return (fm.descent - fm.ascent) * LEGACY_LINES[legacyLineStep] / paint.getTextSize();
+    }
+
+    void selectLineStep(int step) {
+        legacyLineStep = -1;
+        lineStep = step;
+    }
+
     void selectPaper(Paper selected) {
         paper = selected;
         if (paper.dark()) lastNight = paper; else lastDay = paper;
@@ -146,7 +176,7 @@ final class ReadingSettings {
     void apply(ReadingView reader, boolean automatic) {
         Flip effective = automatic ? Flip.SCROLL : flip;
         reader.applyStyle(background(), foreground(), FONTS[font], size, marginDp,
-                LINES[lineStep], effective, singleHand);
+                lineHeight(reader.getContext()), effective, singleHand);
         reader.setDoubleColumn(dual && effective != Flip.SCROLL);
         reader.setHighlightColor(paper.highlight);
         reader.setPaperTexture(paperTexture());
@@ -162,9 +192,11 @@ final class ReadingSettings {
     }
 
     void save() {
-        prefs.edit().putString("paperName", paper.name()).putString("dayPaper", lastDay.name())
+        SharedPreferences.Editor editor = prefs.edit();
+        if (legacyLineStep < 0) editor.putInt("lineHeightStep", lineStep).remove("lineStep");
+        editor.putString("paperName", paper.name()).putString("dayPaper", lastDay.name())
                 .putString("nightPaper", lastNight.name()).putInt("size", size).putInt("font", font)
-                .putInt("margin", marginDp).putInt("lineStep", lineStep).putString("flip", flip.name())
+                .putInt("margin", marginDp).putString("flip", flip.name())
                 .putBoolean("singleHand", singleHand).putBoolean("dualColumn", dual)
                 .putBoolean("volumeTurn", volume).putBoolean("statusBar", statusBar)
                 .putBoolean("navigationBar", navigationBar).putBoolean("eyeComfort", eyeComfort)

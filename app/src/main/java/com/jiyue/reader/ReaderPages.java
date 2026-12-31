@@ -7,9 +7,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
-import android.graphics.text.LineBreaker;
 import android.os.Bundle;
-import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.util.TypedValue;
@@ -36,7 +34,7 @@ final class ReaderPages extends View {
     private String content = "";
     private Typeface font = Typeface.DEFAULT;
     private float size = 20;
-    private float spacing = 1.35f;
+    private float spacing = ReadingSettings.DEFAULT_LINE_HEIGHT;
     private int margin;
     private int paper = Color.WHITE;
     private PaperTexture texture;
@@ -144,12 +142,10 @@ final class ReaderPages extends View {
         paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size,
                 getResources().getDisplayMetrics()));
         paint.setColor(ink);
-        CharSequence styled = ReaderText.style(content, book.chapterTitle(chapter), paint, columnWidth);
-        StaticLayout lines = StaticLayout.Builder.obtain(styled, 0, styled.length(), paint, columnWidth)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false)
-                .setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-                .setLineSpacing(0, spacing).build();
-        layout = new Sheet(chapter, lines, height, inset, gap, columns);
+        ReaderText section = new ReaderText(book, chapter, content, paint, columnWidth, spacing);
+        StaticLayout lines = ReaderText.layout(section.styled, paint, columnWidth);
+        int extra = section.hasHeading ? Math.max(0, Math.round(paint.getTextSize()) - verticalInset()) : 0;
+        layout = new Sheet(chapter, section, lines, height, inset, gap, columns, extra);
         current = layout.pageFor(anchor);
         invalidate();
         actions.pagesChanged();
@@ -158,23 +154,27 @@ final class ReaderPages extends View {
     private int verticalInset() { return Ui.dp(getContext(), 6); }
 
     private static final class Sheet {
+        final ReaderText section;
         final StaticLayout text;
         final int[] firstLine;
-        final int chapter, left, gap, columns;
+        final int chapter, left, gap, columns, headingInset;
 
-        Sheet(int chapter, StaticLayout text, int height, int left, int gap, int columns) {
+        Sheet(int chapter, ReaderText section, StaticLayout text, int height, int left, int gap, int columns,
+              int headingInset) {
             this.chapter = chapter;
+            this.section = section;
             this.text = text;
             this.left = left;
             this.gap = gap;
             this.columns = columns;
+            this.headingInset = Math.min(headingInset, Math.max(0, height - text.getLineBottom(0)));
             int limit = text.getLineCount();
             if (limit > 1 && text.getLineStart(limit - 1) == text.getText().length()) limit--;
             int[] starts = new int[limit + 1];
             int pages = 0, line = 0;
             while (line < limit) {
                 starts[pages++] = line;
-                int bottom = text.getLineTop(line) + height;
+                int bottom = text.getLineTop(line) + height - (line == 0 ? this.headingInset : 0);
                 line++;
                 while (line < limit && text.getLineBottom(line) <= bottom) line++;
             }
@@ -183,9 +183,10 @@ final class ReaderPages extends View {
         }
 
         int count() { return (firstLine.length - 1 + columns - 1) / columns; }
-        int offset(int page) { return text.getLineStart(firstLine[page * columns]); }
+        int layoutStart(int page) { return text.getLineStart(firstLine[page * columns]); }
+        int offset(int page) { return section.sourceOffset(layoutStart(page)); }
         int pageFor(int offset) {
-            int line = text.getLineForOffset(offset);
+            int line = offset == 0 ? 0 : text.getLineForOffset(section.layoutOffset(offset));
             int index = Arrays.binarySearch(firstLine, line);
             if (index < 0) index = -index - 2;
             return Math.max(0, Math.min(count() - 1, index / columns));
@@ -294,11 +295,11 @@ final class ReaderPages extends View {
             int startY = sheet.text.getLineTop(sheet.firstLine[col]);
             int endY = sheet.text.getLineTop(sheet.firstLine[col + 1]);
             canvas.save();
-            canvas.translate(x, verticalInset());
+            canvas.translate(x, verticalInset() + (col == 0 ? sheet.headingInset : 0));
             canvas.clipRect(0, 0, sheet.text.getWidth(), endY - startY);
             canvas.translate(0, -startY);
             sheet.text.draw(canvas);
-            highlight.draw(canvas, sheet.chapter, sheet.text);
+            highlight.draw(canvas, sheet.chapter, sheet.text, sheet.section);
             canvas.restore();
         }
         canvas.restore();
@@ -307,8 +308,9 @@ final class ReaderPages extends View {
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
         if (layout != null) {
-            int end = current + 1 < pageCount() ? layout.offset(current + 1) : content.length();
-            info.setText(content.subSequence(layout.offset(current), end));
+            CharSequence styled = layout.section.styled;
+            int end = current + 1 < pageCount() ? layout.layoutStart(current + 1) : styled.length();
+            info.setText(styled.subSequence(layout.layoutStart(current), end));
         }
         info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "开关阅读菜单"));
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);

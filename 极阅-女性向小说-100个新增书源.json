@@ -1,0 +1,2472 @@
+[
+  {
+    "name": "女频·全本小说网（www.quanben.io）",
+    "url": "https://www.quanben.io/",
+    "enabled": true,
+    "search": {
+      "result": "div.list2:has(h3 > a[href])",
+      "method": "get",
+      "data": "{\"a\":\"search\",\"c\":\"book\",\"keywords\":\"%s\"}",
+      "bookName": "h3 > a[href]",
+      "url": "https://www.quanben.io/index.php",
+      "author": "p > span:first-child"
+    },
+    "book": {
+      "url": "\\Qn/\\E([^/?.]+)\\Q/\\E"
+    },
+    "toc": {
+      "item": "ul.list3 > li > a[href]",
+      "url": "https://www.quanben.io/n/%s/list.html"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·英书屋（engshu.com）",
+    "url": "https://engshu.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.result-info:has(h2 > a[href])",
+      "method": "get",
+      "data": "{\"q\":\"%s\"}",
+      "bookName": "h2 > a[href]",
+      "url": "https://engshu.com/search"
+    },
+    "toc": {
+      "item": "ul.chapter-list > li > a[href]",
+      "nextPage": ".catalog-pager a[href]:matches(^下[一1]?[页頁][>»]*$)"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "a[href]:matches(^.{0,5}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "div.chapter-content"
+    }
+  },
+  {
+    "name": "女频·哇叽文学（qq.yfwaji.com）",
+    "url": "https://qq.yfwaji.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.newbook_novel:has(div.newbook_title > a[href])",
+      "charset": "GBK",
+      "method": "post",
+      "data": "{\"searchkey\":\"%s\"}",
+      "bookName": "div.newbook_title > a[href]",
+      "url": "https://qq.yfwaji.com/search.php",
+      "author": "div.newbook_author a"
+    },
+    "toc": {
+      "item": "div.catalogyfw_list ~ div.catalogyfw_list > ul > li > a[href]",
+      "nextPage": "div.listpageyfw select option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "a[href]:matches(^.{0,5}下[一1]?[页頁].{0,5}$)",
+      "content": "div.chapter_content"
+    }
+  },
+  {
+    "name": "女频·磨铁小说（www.motiexs.com）",
+    "url": "https://www.motiexs.com/",
+    "enabled": true,
+    "search": {
+      "result": "dl:has(h3 > a[href])",
+      "method": "post",
+      "data": "{\"keyword\":\"%s\"}",
+      "bookName": "h3 > a[href]",
+      "url": "https://www.motiexs.com/search",
+      "author": "dd.book_other > a[href*=author], dd.book_other > a[href*=writer]"
+    },
+    "book": {
+      "url": "\\Qshu/\\E([^/?.]+)\\Q.html\\E"
+    },
+    "toc": {
+      "item": "#readerlists > ul > li > a[href]",
+      "url": "https://www.motiexs.com/shu/%s/list.html"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "a[href]:matches(^.{0,5}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·第九轩言情（m.dijiuxuan.com）",
+    "url": "https://m.dijiuxuan.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.book-ot:has(div.tit > a[href])",
+      "method": "post",
+      "data": "{\"searchkey\":\"%s\"}",
+      "bookName": "div.tit > a[href]",
+      "url": "https://m.dijiuxuan.com/search/"
+    },
+    "book": {
+      "url": "\\Qinfo/\\E([^/?.]+)\\Q/\\E"
+    },
+    "toc": {
+      "item": ".book_list a",
+      "nextPage": "#indexselect option[value]",
+      "url": "https://m.dijiuxuan.com/all/%s/"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "a[href]:matches(^.{0,5}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "div.reader-txt"
+    }
+  },
+  {
+    "name": "女频·品书网（www.pinshuwx.com）",
+    "url": "https://www.pinshuwx.com/",
+    "enabled": true,
+    "search": {
+      "result": "span.s2 > a[href]",
+      "method": "post",
+      "data": "{\"s\":\"%s\"}",
+      "bookName": "a",
+      "url": "https://www.pinshuwx.com/search.html"
+    },
+    "toc": {
+      "item": "ul.chapter-list > li > a[href]",
+      "nextPage": "a[href]:matches(^下[一1]?[页頁][>»]*$)"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "title": "h1",
+      "content": "#txt"
+    }
+  },
+  {
+    "name": "女频·催更小说（cuibook.com）",
+    "url": "https://cuibook.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.result-info:has(h2 > a[href])",
+      "method": "get",
+      "data": "{\"q\":\"%s\"}",
+      "bookName": "h2 > a[href]",
+      "url": "https://cuibook.com/search"
+    },
+    "toc": {
+      "item": "ul.chapter-list > li > a[href]",
+      "nextPage": ".catalog-pager a[href]:matches(^下[一1]?[页頁][>»]*$)"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "a[href]:matches(^.{0,5}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "div.chapter-content"
+    }
+  },
+  {
+    "name": "女频·玩文本小说网（www.wantxt.com）",
+    "url": "https://www.wantxt.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.col-md-10:has(h4.bookTitle > a[href])",
+      "method": "post",
+      "data": "{\"keyword\":\"%s\"}",
+      "bookName": "h4.bookTitle > a[href]",
+      "url": "https://www.wantxt.com/search",
+      "author": "p.booktag > a.red"
+    },
+    "toc": {
+      "item": "#list-chapterAll dd.col-md-3 > a[href]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "title": "h1",
+      "content": "#htmlContent",
+      "nextPage": "#linkNext"
+    }
+  },
+  {
+    "name": "女频·洽小说（www.qiaxs.com）",
+    "url": "https://www.qiaxs.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.col-md-10:has(h4.bookTitle > a[href])",
+      "method": "post",
+      "data": "{\"keyword\":\"%s\"}",
+      "bookName": "h4.bookTitle > a[href]",
+      "url": "https://www.qiaxs.com/search",
+      "author": "p.booktag > a.red"
+    },
+    "toc": {
+      "item": "#list-chapterAll dd.col-md-3 > a[href]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "title": "h1",
+      "content": "#htmlContent",
+      "nextPage": "#linkNext"
+    }
+  },
+  {
+    "name": "女频·格格党（www.yeyexsw.com）",
+    "url": "https://www.yeyexsw.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.bookinfo:has(h4.bookname > a[href])",
+      "method": "post",
+      "data": "{\"searchkey\":\"%s\"}",
+      "bookName": "h4.bookname > a[href]",
+      "url": "https://www.yeyexsw.com/search/",
+      "author": "div.author"
+    },
+    "toc": {
+      "item": "#list-chapterAll dd > a[href]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "#linkNext",
+      "title": "h1",
+      "content": "#rtext"
+    }
+  },
+  {
+    "name": "女频·格格党（www.huilingtian.com）",
+    "url": "https://www.huilingtian.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.bookinfo:has(h4.bookname > a[href])",
+      "charset": "utf-8",
+      "method": "post",
+      "data": "{\"searchkey\": \"%s\"}",
+      "bookName": "h4.bookname > a[href]",
+      "url": "https://www.huilingtian.com/search/",
+      "author": "div.author"
+    },
+    "toc": {
+      "item": "#list-chapterAll dd > a[href]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "#linkNext",
+      "title": "h1",
+      "content": "#rtext"
+    }
+  },
+  {
+    "name": "女频·鲤鱼乡（www.liyuxiang.vip）",
+    "url": "https://www.liyuxiang.vip/",
+    "enabled": true,
+    "search": {
+      "result": "div.bookinfo:has(h4.bookname > a[href])",
+      "charset": "gbk",
+      "method": "post",
+      "data": "{\"searchkey\": \"%s\"}",
+      "bookName": "h4.bookname > a[href]",
+      "url": "https://www.liyuxiang.vip/modules/article/search.php",
+      "author": "div.author"
+    },
+    "toc": {
+      "item": "#list-chapterAll dd > a[href]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "#linkNext",
+      "title": "h1",
+      "content": "div.readcontent"
+    }
+  },
+  {
+    "name": "女频·小笔趣（www.xiaobiqu.com）",
+    "url": "https://www.xiaobiqu.com/",
+    "enabled": true,
+    "search": {
+      "result": "div.book > a[href]",
+      "charset": "GBK",
+      "method": "post",
+      "data": "{\"searchkey\":\"%s\"}",
+      "bookName": "a",
+      "url": "https://www.xiaobiqu.com/modules/article/search1.php"
+    },
+    "toc": {
+      "item": "#list-chapterAll dd > a[href]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "#linkNext",
+      "title": "h1",
+      "content": "div.readcontent"
+    }
+  },
+  {
+    "name": "女频·苍穹文学（www.cqfloor.com）",
+    "url": "https://www.cqfloor.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.cqfloor.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·布局看书（www.bjqibo.com）",
+    "url": "https://www.bjqibo.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.bjqibo.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·看向文学（www.kanxiang17.com）",
+    "url": "https://www.kanxiang17.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.kanxiang17.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·领域看书（www.lywxpx.com）",
+    "url": "https://www.lywxpx.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.lywxpx.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·久久小说（www.jiujiushu.org）",
+    "url": "https://www.jiujiushu.org/",
+    "enabled": true,
+    "search": {
+      "result": "dt > a[href]",
+      "method": "get",
+      "data": "{\"searchkey\":\"%s\"}",
+      "bookName": "a",
+      "url": "https://www.jiujiushu.org/search/"
+    },
+    "toc": {
+      "item": "#list > dl > a[href]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": "a[href]:matches(^.{0,5}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#booktxt"
+    }
+  },
+  {
+    "name": "女频·187书库（www.w187.com）",
+    "url": "https://www.w187.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.w187.com/search.html",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·资格文学（www.cjzgang.com）",
+    "url": "https://www.cjzgang.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.cjzgang.com/search.html",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·夜里看书（www.xyelisa.com）",
+    "url": "https://www.xyelisa.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.xyelisa.com/so.html",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·太阳文学（www.taiyangjiu.com）",
+    "url": "https://www.taiyangjiu.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.taiyangjiu.com/search.php",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·0731书阁（www.0731sanlitz.com）",
+    "url": "https://www.0731sanlitz.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.0731sanlitz.com/search.html",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·四云看书（www.visioncloudinfo.com）",
+    "url": "https://www.visioncloudinfo.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.visioncloudinfo.com/search.php",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·第一文学（www.1t1z.com）",
+    "url": "https://www.1t1z.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.1t1z.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·糖果看书（www.tgxgz.com）",
+    "url": "https://www.tgxgz.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.tgxgz.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·本义看书（www.cbyim.com）",
+    "url": "https://www.cbyim.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.cbyim.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·微妙看书（www.weiimi.com）",
+    "url": "https://www.weiimi.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.weiimi.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·沸点小说（www.feidisi.com）",
+    "url": "https://www.feidisi.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.feidisi.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·公元文学（www.xuyuangy.com）",
+    "url": "https://www.xuyuangy.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.xuyuangy.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·七星文学（www.qixingfa.com）",
+    "url": "https://www.qixingfa.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.qixingfa.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·利权小说（www.liquanmin.com）",
+    "url": "https://www.liquanmin.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.liquanmin.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·影子看书（www.yzhongyan.com）",
+    "url": "https://www.yzhongyan.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.yzhongyan.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·资本小说（www.zbfal.com）",
+    "url": "https://www.zbfal.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.zbfal.com/so.php",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·苍南小说（www.cnhxsj.com）",
+    "url": "https://www.cnhxsj.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.cnhxsj.com/search",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·贵族看书（www.gzmczp.com）",
+    "url": "https://www.gzmczp.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.gzmczp.com/search.html",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·结合文学（www.jhetch.com）",
+    "url": "https://www.jhetch.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.jhetch.com/so.html",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·诵读文学（www.sdxgsk.com）",
+    "url": "https://www.sdxgsk.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.sdxgsk.com/search",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·精美中文（www.jumeichai.com）",
+    "url": "https://www.jumeichai.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.jumeichai.com/search.html",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·导言书阁（www.daoyanmeng.com）",
+    "url": "https://www.daoyanmeng.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "author": "span.s4",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.daoyanmeng.com/search",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·菜籽文学（www.czyoc.com）",
+    "url": "https://www.czyoc.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.czyoc.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·半岛文学（www.abdsh.com）",
+    "url": "https://www.abdsh.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.abdsh.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·季风书库（www.jfjsc.com）",
+    "url": "https://www.jfjsc.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.jfjsc.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·最佳小说（www.cynsy.com）",
+    "url": "https://www.cynsy.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.cynsy.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·精品书库（www.bjpam.com）",
+    "url": "https://www.bjpam.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.bjpam.com/ar.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·苍穹小说（www.cqhhhs.com）",
+    "url": "https://www.cqhhhs.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.cqhhhs.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·胡同书库（www.xhtcsh.com）",
+    "url": "https://www.xhtcsh.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.xhtcsh.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·合作文学（www.wxheze.com）",
+    "url": "https://www.wxheze.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.wxheze.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·居民书阁（www.tarzjm.com）",
+    "url": "https://www.tarzjm.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.tarzjm.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·最佳文学（www.zjglpw.com）",
+    "url": "https://www.zjglpw.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.zjglpw.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·毕业阅读（www.bynm10.com）",
+    "url": "https://www.bynm10.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.bynm10.com/so.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·回声看书（www.sztdzy.com）",
+    "url": "https://www.sztdzy.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.sztdzy.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·无限文学（www.jydyjwx.com）",
+    "url": "https://www.jydyjwx.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.jydyjwx.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·拿铁看书（www.ntswift.com）",
+    "url": "https://www.ntswift.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.ntswift.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·赞美文学（www.zmdjswl.com）",
+    "url": "https://www.zmdjswl.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.zmdjswl.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·枝头中文（www.zhjt888.com）",
+    "url": "https://www.zhjt888.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.zhjt888.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·普兰文学（www.pulanter.com）",
+    "url": "https://www.pulanter.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.pulanter.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·三和文学（www.hhhtlego.com）",
+    "url": "https://www.hhhtlego.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.hhhtlego.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·边界看书（www.bjderong.com）",
+    "url": "https://www.bjderong.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.bjderong.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·宏观小说（www.hgdpshxh.com）",
+    "url": "https://www.hgdpshxh.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.hgdpshxh.com/so.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·特色文学（www.tsqz1908.com）",
+    "url": "https://www.tsqz1908.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.tsqz1908.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·古典文学（www.gdhonghang.com）",
+    "url": "https://www.gdhonghang.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.gdhonghang.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·国人看书（www.vanschinese.com）",
+    "url": "https://www.vanschinese.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.vanschinese.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·晚风阅读（www.wanfangchem.com）",
+    "url": "https://www.wanfangchem.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.wanfangchem.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·零点看书（www.00rj.com）",
+    "url": "https://www.00rj.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.00rj.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·名作小说（www.mzmw.net）",
+    "url": "https://www.mzmw.net/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.mzmw.net/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·武松书库（www.wsgtz.com）",
+    "url": "https://www.wsgtz.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.wsgtz.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·乐趣看书（www.lqkgm.com）",
+    "url": "https://www.lqkgm.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.lqkgm.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·奖项看书（www.jxgly.com）",
+    "url": "https://www.jxgly.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.jxgly.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·私房小说（www.sfexx.com）",
+    "url": "https://www.sfexx.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.sfexx.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·编辑阅读（www.bjsjx.com）",
+    "url": "https://www.bjsjx.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.bjsjx.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·资源中文（www.zyhhs.com）",
+    "url": "https://www.zyhhs.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.zyhhs.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·尊贵读书（www.zgfrg.com）",
+    "url": "https://www.zgfrg.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.zgfrg.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·当选书库（www.dxltc.com）",
+    "url": "https://www.dxltc.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.dxltc.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·松子文学（www.szele.net）",
+    "url": "https://www.szele.net/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.szele.net/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·淑女阅读（www.shunv.org）",
+    "url": "https://www.shunv.org/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.shunv.org/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·语言看书（www.yywcc.com）",
+    "url": "https://www.yywcc.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.yywcc.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·女娲中文（www.nwqsy.com）",
+    "url": "https://www.nwqsy.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.nwqsy.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·同一小说（www.tyf02.com）",
+    "url": "https://www.tyf02.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.tyf02.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·安雅小说（www.acnya.com）",
+    "url": "https://www.acnya.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.acnya.com/ar.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·思考书阁（www.szkmmr.com）",
+    "url": "https://www.szkmmr.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.szkmmr.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·奖项小说（www.jxsglg.com）",
+    "url": "https://www.jxsglg.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.jxsglg.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·名次阅读（www.mcpplv.com）",
+    "url": "https://www.mcpplv.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.mcpplv.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·365文学（www.365hmk.com）",
+    "url": "https://www.365hmk.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.365hmk.com/ar.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·桃子文学（www.crnetz.com）",
+    "url": "https://www.crnetz.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.crnetz.com/so.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·丝瓜看书（www.sigret.com）",
+    "url": "https://www.sigret.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.sigret.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·最佳阅读（www.zjjsha.com）",
+    "url": "https://www.zjjsha.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.zjjsha.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·文化看书（www.whrtdb.com）",
+    "url": "https://www.whrtdb.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.whrtdb.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·热闹文学（www.rnnrxx.com）",
+    "url": "https://www.rnnrxx.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.rnnrxx.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·奶茶书库（www.nczszs.com）",
+    "url": "https://www.nczszs.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.nczszs.com/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·青年文学（www.qinsns.com）",
+    "url": "https://www.qinsns.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.qinsns.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·一看文学（www.shhsddc.com）",
+    "url": "https://www.shhsddc.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.shhsddc.com/so.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·气氛文学（www.qftchsx.com）",
+    "url": "https://www.qftchsx.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.qftchsx.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·玫瑰看书（www.rose365.net）",
+    "url": "https://www.rose365.net/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.rose365.net/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·三点小说（www.sdhehui.com）",
+    "url": "https://www.sdhehui.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.sdhehui.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·优秀阅读（www.yxxlllw.com）",
+    "url": "https://www.yxxlllw.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.yxxlllw.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·精美看书（www.coconcjm.net）",
+    "url": "https://www.coconcjm.net/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.coconcjm.net/so.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·贵族文学（www.gizmokin.com）",
+    "url": "https://www.gizmokin.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.gizmokin.com/search.html",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·比克文学（www.biqikeji.com）",
+    "url": "https://www.biqikeji.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.biqikeji.com/search.php",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  },
+  {
+    "name": "女频·常年看书（www.chinapigs.com）",
+    "url": "https://www.chinapigs.com/",
+    "enabled": true,
+    "search": {
+      "result": "li:has(span.s2 > a[href])",
+      "method": "get",
+      "data": "{\"keyWord\":\"%s\"}",
+      "bookName": "span.s2 > a[href]",
+      "url": "https://www.chinapigs.com/search",
+      "author": "span.s4",
+      "latestChapter": "span.s3 > a",
+      "category": "span.s1"
+    },
+    "toc": {
+      "item": "div.section-box ~ div.section-box > ul.section-list > li > a[href], div.layout:not(:has(div.section-box ~ div.section-box)) > div.section-box > ul.section-list > li > a[href]",
+      "nextPage": "select[name=pageselect] option[value]"
+    },
+    "chapter": {
+      "filterTag": "script,style,noscript,iframe,.ads,.ad,.advert,form,ins,button",
+      "nextPage": ".section-opt a[href]:matches(^.{0,4}下[一1]?[页頁].{0,5}$)",
+      "title": "h1",
+      "content": "#content"
+    }
+  }
+]

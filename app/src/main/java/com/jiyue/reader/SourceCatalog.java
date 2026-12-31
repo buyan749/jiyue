@@ -48,8 +48,15 @@ final class SourceCatalog {
                 JSONObject entry = entries.getJSONObject(i);
                 String id = entry.getString("id");
                 imported.put(id, entry);
-                load(entry.getJSONObject("rule"), id, entry.getString("name"), entry.getString("url"),
-                        entry.getBoolean("enabled"));
+                String name = entry.getString("name");
+                boolean enabled = entry.getBoolean("enabled");
+                NovelSearch.Source bundledSource = sources.get(id);
+                // A previously imported pack can carry an obsolete default. Explicit switches still win in load().
+                if (bundledSource != null && bundledSource.name.equals(name.replace("女频备用·", "女频·"))) {
+                    name = bundledSource.name;
+                    enabled = bundledSource.enabled;
+                }
+                load(entry.getJSONObject("rule"), id, name, entry.getString("url"), enabled);
             }
         } catch (IOException | JSONException e) {
             checkCancellation();

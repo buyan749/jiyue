@@ -58,6 +58,8 @@ final class NovelDownloader {
     private static final int MAX_PREVIEW_PAGE_CHARS = 64 * 1024;
     private static final long PREVIEW_PAGE_LIFETIME_NANOS = TimeUnit.MINUTES.toNanos(2);
     private static final AtomicReference<PreviewedPart> LAST_PREVIEW = new AtomicReference<>();
+    private static final Pattern SPLIT_PAGE_LINK = Pattern.compile(
+            "\\bvar\\s+hhekgsv\\s*=\\s*['\"](/book/[0-9]+/[0-9]+_[0-9]+\\.html)['\"]");
     private static final Pattern PAGE_RANGE = Pattern.compile(
             "^第?\\s*([1-9]\\d{0,4})\\s*(?:章|节|節|回)?\\s*[-－~～至]\\s*([1-9]\\d{0,4})\\s*(?:章|节|節|回)?$");
     private static final Pattern CHAPTER_ONE = Pattern.compile("^第\\s*[1一１]\\s*[章回节節]");
@@ -707,6 +709,14 @@ final class NovelDownloader {
         Element next = selector.isEmpty() ? null : page.selectFirst(selector);
         if (next == null) return null;
         String href = next.attr("href").trim();
+        if (next.normalName().equals("script")) {
+            // 三二看书 embeds pagination as a literal. Never execute the page script.
+            Matcher link = SPLIT_PAGE_LINK.matcher(next.data());
+            if (!link.find()) return null;
+            href = link.group(1);
+            String chapterPath = new URL(page.location()).getPath().replaceFirst("(?:_[0-9]+)?\\.html$", "");
+            if (!href.startsWith(chapterPath + "_")) return null;
+        }
         if (isPlaceholder(href)) return null;
         // Several sources reuse this link for both the next part and the next chapter.
         String label = next.text() + next.attr("title");
